@@ -1,0 +1,508 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Calendar, Home, Layers, ShieldCheck, Ticket, User } from 'lucide-react';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { AdminView } from './components/AdminView';
+import { AuthModal } from './components/AuthModal';
+import { BookingModal } from './components/BookingModal';
+import { BookingsView } from './components/BookingsView';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { HomeView } from './components/HomeView';
+import { MatchesView } from './components/MatchesView';
+import { ProfileView } from './components/ProfileView';
+import { ServicesView } from './components/ServicesView';
+import { AuthProvider, useAuth, type AuthPortal } from './contexts/AuthContext';
+import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from './lib/firebase';
+import { getLocalBookings, replaceLocalBookings } from './lib/guestPlayer';
+import { LEGACY_STARTER_MATCH_IDS } from './lib/starterData';
+import type { CricketMatch, MatchBooking, NavTab } from './types/cricket';
+
+const CLUB_LOGO_URL = '/assets/aistudio/WhatsApp_Image_2026-12-13_at_20.18.30_e2bc1ced.jpeg';
+
+function CampusStrikerShell() {
+  const { user, authReady, isVerified, isAdmin, activePortal, logout } = useAuth();
+
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalPortal, setAuthModalPortal] = useState<AuthPortal>('player');
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
+
+  const [matches, setMatches] = useState<CricketMatch[]>([]);
+  const [matchesLoading, setMatchesLoading] = useState(true);
+
+  const [bookings, setBookings] = useState<MatchBooking[]>([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
+
+  const [bookingMatch, setBookingMatch] = useState<CricketMatch | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const notify = useCallback((message: string) => {
+    setToast(message);
+    window.setTimeout(() => {
+      setToast((current) => (current === message ? null : current));
+    }, 4000);
+  }, []);
+
+  const loadMatches = useCallback(async () => {
+    setMatchesLoading(true);
+    try {
+      const q = query(
+        collection(db, 'matches'),
+        where('visibility', '==', 'public'),
+        limit(40)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs
+        .filter((d) => !LEGACY_STARTER_MATCH_IDS.has(d.id))
+        .map((d) => ({ id: d.id, ...(d.data() as Omit<CricketMatch, 'id'>) }))
+        .sort((a, b) => a.matchDate.localeCompare(b.matchDate));
+      setMatches(list);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'matches');
+    } finally {
+      setMatchesLoading(false);
+    }
+  }, []);
+
+  const loadBookings = useCallback(async () => {
+    if (!authReady) return;
+    setBookingsLoading(true);
+    try {
+      if (user && isVerified) {
+        const q = query(
+          collection(db, 'bookings'),
+          where('playerUid', '==', user.uid),
+          limit(50)
+        );
+        const snap = await getDocs(q);
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<MatchBooking, 'id'>) }))
+          .sort((a, b) => b.matchDate.localeCompare(a.matchDate));
+        setBookings(list);
+      } else {
+        const localSaved = getLocalBookings();
+        if (localSaved.length === 0) {
+          setBookings([]);
+          return;
+        }
+        const refreshed = await Promise.all(
+          localSaved.map(async (item) => {
+            try {
+              const snap = await getDoc(doc(db, 'bookings', item.id));
+              if (snap.exists()) {
+                return { id: snap.id, ...(snap.data() as Omit<MatchBooking, 'id'>) };
+              }
+            } catch {
+              // keep local cached copy if temporarily unreachable
+            }
+            return item;
+          })
+        );
+        const sorted = refreshed.sort((a, b) => b.matchDate.localeCompare(a.matchDate));
+        replaceLocalBookings(sorted);
+        setBookings(sorted);
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'bookings');
+    } finally {
+      setBookingsLoading(false);
+    }
+  }, [authReady, user, isVerified]);
+
+  const refreshAll = useCallback(async () => {
+    await Promise.all([loadMatches(), loadBookings()]);
+  }, [loadMatches, loadBookings]);
+
+  useEffect(() => {
+    void loadMatches();
+  }, [loadMatches]);
+
+  useEffect(() => {
+    void loadBookings();
+  }, [loadBookings]);
+
+  // Automatically remove any pre-seeded starter matches from Firestore once Admin signs in
+  useEffect(() => {
+    if (!authReady || !user || !isAdmin) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const snap = await getDocs(query(collection(db, 'matches'), limit(50)));
+        const legacyDocs = snap.docs.filter((d) => LEGACY_STARTER_MATCH_IDS.has(d.id));
+        if (legacyDocs.length === 0 || cancelled) return;
+        const batch = writeBatch(db);
+        for (const d of legacyDocs) {
+          batch.delete(d.ref);
+        }
+        await batch.commit();
+        if (!cancelled) {
+          await loadMatches();
+        }
+      } catch {
+        // Admin purge failure should not block UI rendering
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user, isAdmin, loadMatches]);
+
+  // Private direct route (#admin-access) known only to the Club Admin
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#admin-access') {
+        if (isAdmin) {
+          setActiveTab('admin');
+        } else {
+          setAuthModalPortal('admin');
+          setAuthModalMode('signin');
+          setAuthModalOpen(true);
+        }
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, [isAdmin]);
+
+  const userBookingsByMatch = useMemo(() => {
+    const map: Record<string, MatchBooking> = {};
+    for (const b of bookings) {
+      map[b.matchId] = b;
+    }
+    return map;
+  }, [bookings]);
+
+  const handleOpenAuth = useCallback((portal: AuthPortal = 'admin', mode: 'signin' | 'signup' = 'signin') => {
+    setAuthModalPortal(portal);
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  }, []);
+
+  const handleAuthSuccess = useCallback(
+    (portal: AuthPortal) => {
+      if (portal === 'admin') {
+        setActiveTab('admin');
+        notify(`Signed in to Founder & Admin Portal (${FOUNDER_NAME}).`);
+      } else {
+        notify('Welcome to Campus Striker! Your player account is active.');
+      }
+    },
+    [notify]
+  );
+
+  const showAdminNav = Boolean(user && isAdmin);
+
+  const desktopNavItems: { id: NavTab; label: string }[] = showAdminNav
+    ? [
+        { id: 'home', label: 'Home' },
+        { id: 'matches', label: 'Matches' },
+        { id: 'services', label: 'Services' },
+        { id: 'admin', label: 'Admin' },
+        { id: 'profile', label: 'Profile' },
+      ]
+    : [
+        { id: 'home', label: 'Home' },
+        { id: 'matches', label: 'Matches' },
+        { id: 'services', label: 'Services' },
+        { id: 'bookings', label: 'Bookings' },
+        { id: 'profile', label: 'Profile' },
+      ];
+
+  const mobileNavItems: { id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }[] =
+    showAdminNav
+      ? [
+          { id: 'home', label: 'Home', icon: Home },
+          { id: 'matches', label: 'Matches', icon: Calendar },
+          { id: 'services', label: 'Services', icon: Layers },
+          { id: 'admin', label: 'Admin', icon: ShieldCheck },
+          { id: 'profile', label: 'Profile', icon: User },
+        ]
+      : [
+          { id: 'home', label: 'Home', icon: Home },
+          { id: 'matches', label: 'Matches', icon: Calendar },
+          { id: 'services', label: 'Services', icon: Layers },
+          { id: 'bookings', label: 'Bookings', icon: Ticket },
+          { id: 'profile', label: 'Profile', icon: User },
+        ];
+
+  const handleNavigate = (tab: NavTab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F7F8F6] text-[#111C18]">
+      {/* Top Bar Contract: Single Row, 3 Zones (Wordmark — 5 Nav Links — 1 Primary CTA) */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E3E7E4]">
+        <div className="max-w-7xl mx-auto h-14 md:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
+          {/* Zone 1: Small Club Logo + Wordmark */}
+          <button
+            type="button"
+            onClick={() => handleNavigate('home')}
+            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E5A3B] rounded"
+          >
+            <img
+              src={CLUB_LOGO_URL}
+              alt="Campus Strikers Cricket Club logo"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-[#D4DCD7] shrink-0"
+            />
+            <span className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#111C18]">
+              CAMPUS STRIKER
+            </span>
+          </button>
+
+          {/* Zone 2: 5 concise single-line text nav links (Desktop / Tablet) */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#52605A]"
+          >
+            {desktopNavItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavigate(item.id)}
+                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'border-[#0E5A3B] text-[#111C18] font-semibold'
+                      : 'border-transparent hover:text-[#111C18] hover:border-[#D4DCD7]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: 1 Primary Action (Admin Login / Log Out only) */}
+          <div className="flex items-center shrink-0">
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  handleNavigate('home');
+                  notify('Logged out of Admin Portal.');
+                }}
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#111C18] bg-[#ECEFED] hover:bg-[#DDE3DF] rounded-xl transition-colors whitespace-nowrap shrink-0"
+              >
+                Admin Log Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleOpenAuth('admin', 'signin')}
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#111C18] hover:bg-[#23352E] rounded-xl transition-colors whitespace-nowrap shrink-0"
+              >
+                Admin Login
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 pb-20 md:pb-8">
+        {activeTab === 'home' && (
+          <HomeView
+            matches={matches}
+            matchesLoading={matchesLoading}
+            userBookingsByMatch={userBookingsByMatch}
+            onNavigate={handleNavigate}
+            onSelectBookMatch={(m) => setBookingMatch(m)}
+            onOpenAuth={handleOpenAuth}
+          />
+        )}
+
+        {activeTab === 'matches' && (
+          <MatchesView
+            matches={matches}
+            loading={matchesLoading}
+            userBookingsByMatch={userBookingsByMatch}
+            onSelectBookMatch={(m) => setBookingMatch(m)}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {activeTab === 'services' && (
+          <ServicesView
+            matches={matches}
+            userBookingsByMatch={userBookingsByMatch}
+            onSelectBookMatch={(m) => setBookingMatch(m)}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'bookings' && (
+          <BookingsView
+            bookings={bookings}
+            loading={bookingsLoading}
+            onRefreshAll={refreshAll}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'profile' && (
+          <ProfileView
+            bookingsCount={bookings.length}
+            onOpenAuth={handleOpenAuth}
+            onNavigate={handleNavigate}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'admin' && (
+          <AdminView
+            matches={matches}
+            onRefreshAll={refreshAll}
+            onOpenAuth={handleOpenAuth}
+            onNotify={notify}
+          />
+        )}
+      </main>
+
+      {/* Quiet Editorial Footer */}
+      <footer className="hidden md:block bg-white border-t border-[#E3E7E4]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#52605A]">
+          <div className="flex items-center gap-3">
+            <img
+              src={CLUB_LOGO_URL}
+              alt="Campus Strikers Cricket Club logo"
+              className="w-9 h-9 rounded-full object-cover border border-[#D4DCD7] shrink-0"
+            />
+            <div>
+              <p className="font-display text-lg font-bold text-[#111C18] tracking-tight">
+                CAMPUS STRIKER
+              </p>
+              <p className="mt-0.5">
+                Founder: {FOUNDER_NAME} · Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={() => handleNavigate('matches')}
+              className="hover:text-[#111C18] transition-colors"
+            >
+              Upcoming Matches
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('services')}
+              className="hover:text-[#111C18] transition-colors"
+            >
+              Services
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('bookings')}
+              className="hover:text-[#111C18] transition-colors"
+            >
+              My Bookings
+            </button>
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => handleNavigate('admin')}
+                className="font-semibold text-[#0E5A3B] hover:underline transition-colors"
+              >
+                Admin Portal
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleOpenAuth('admin', 'signin')}
+                className="hover:text-[#111C18] transition-colors"
+              >
+                Admin Login
+              </button>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, Total Sticky <= 15% Viewport) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E3E7E4] pb-safe"
+      >
+        <div className="grid grid-cols-5 h-16 items-center">
+          {mobileNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavigate(item.id)}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+                  active ? 'text-[#0E5A3B]' : 'text-[#52605A]'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="text-[10px] font-semibold tracking-tight leading-none">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Modals */}
+      <AuthModal
+        open={authModalOpen}
+        initialPortal={authModalPortal}
+        initialMode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={handleAuthSuccess}
+      />
+
+      <BookingModal
+        match={bookingMatch}
+        onClose={() => setBookingMatch(null)}
+        onBooked={async () => {
+          await refreshAll();
+          notify('Match slot booked! Confirmation receipt saved to My Bookings.');
+        }}
+      />
+
+      {/* Quiet Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 max-w-sm bg-[#111C18] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <CampusStrikerShell />
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}

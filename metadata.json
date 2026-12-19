@@ -1,0 +1,8 @@
+{
+  "name": "Campus Striker",
+  "description": "Book cricket match slots, turf tournaments, net practice, and training with Campus Striker. Pay at check-in at the ground and get your match pass.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

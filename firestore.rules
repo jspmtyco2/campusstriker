@@ -1,0 +1,706 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Global Helpers
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isGuestId(id) {
+      return id is string && id.size() >= 14 && id.size() <= 64 && id.matches('^guest_[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.phone_number != null
+      );
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'rohitkmali2006@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap Helpers)
+    // ------------------------------------------------------------------
+    function isValidPlayingRole(role) {
+      return role is string && role in ['Batter', 'Bowler', 'All-Rounder', 'Wicketkeeper'];
+    }
+
+    function isValidMatchFormat(fmt) {
+      return fmt is string && fmt in ['T20 Match', '40-Over Leather', 'Turf Box Cricket', 'Net Practice'];
+    }
+
+    function isValidPlayerProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'photoUrl', 'playingRole', 'battingStyle',
+          'bowlingStyle', 'jerseyNumber', 'experienceLevel', 'bio',
+          'matchesPlayed', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoUrl', 'playingRole', 'battingStyle',
+          'bowlingStyle', 'jerseyNumber', 'experienceLevel', 'bio',
+          'matchesPlayed', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && isValidPlayingRole(data.playingRole)
+        && data.battingStyle is string && data.battingStyle in ['Right-hand bat', 'Left-hand bat']
+        && data.bowlingStyle is string && data.bowlingStyle.size() <= 50
+        && data.jerseyNumber is number && data.jerseyNumber >= 0 && data.jerseyNumber <= 99
+        && data.experienceLevel is string && data.experienceLevel in ['Beginner', 'Club Regular', 'League Competitive']
+        && data.bio is string && data.bio.size() <= 240
+        && data.matchesPlayed is number && data.matchesPlayed >= 0 && data.matchesPlayed <= 999
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'emergencyContact', 'city', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'emergencyContact', 'city', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 24
+        && data.emergencyContact is string && data.emergencyContact.size() <= 80
+        && data.city is string && data.city.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll([
+          'title', 'format', 'ballType', 'venue', 'matchDate', 'startTime',
+          'feeAmount', 'currency', 'maxSlots', 'slotsFilled', 'captainName',
+          'description', 'imageKey', 'status', 'visibility', 'createdBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'format', 'ballType', 'venue', 'matchDate', 'startTime',
+          'feeAmount', 'currency', 'maxSlots', 'slotsFilled', 'captainName',
+          'description', 'imageKey', 'status', 'visibility', 'lastBookingId',
+          'operationType', 'overs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
+        && isValidMatchFormat(data.format)
+        && data.ballType is string && data.ballType in ['Red Leather', 'White Leather', 'Tennis Ball']
+        && data.venue is string && data.venue.size() >= 3 && data.venue.size() <= 120
+        && data.matchDate is string && data.matchDate.size() == 10 && data.matchDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.startTime is string && data.startTime.size() >= 3 && data.startTime.size() <= 20
+        && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 50000
+        && data.currency is string && data.currency in ['INR', 'USD']
+        && data.maxSlots is number && data.maxSlots >= 2 && data.maxSlots <= 30
+        && data.slotsFilled is number && data.slotsFilled >= 0 && data.slotsFilled <= data.maxSlots
+        && data.captainName is string && data.captainName.size() >= 2 && data.captainName.size() <= 60
+        && data.description is string && data.description.size() <= 500
+        && data.imageKey is string && data.imageKey in [
+          'hero_cricket_turf', 'night_turf_match', 'net_practice_session', 'team_huddle_pavilion'
+        ]
+        && data.status is string && data.status in ['open', 'full', 'completed', 'cancelled']
+        && data.visibility is string && data.visibility == 'public'
+        && (!data.keys().hasAny(['lastBookingId']) || (data.lastBookingId is string && data.lastBookingId.size() <= 128))
+        && (!data.keys().hasAny(['operationType']) || (data.operationType is string && data.operationType in [
+          'Turf Tournament & Matches',
+          'Net Practice (Leather Ball Cricket)',
+          'Cricket Training',
+          'Net Bowler',
+          'Organize of All Matches'
+        ]))
+        && (!data.keys().hasAny(['overs']) || (data.overs is number && data.overs >= 1 && data.overs <= 50))
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIndianPhone(phone) {
+      return phone is string && phone.size() == 13 && phone.matches('^\\+91[6-9][0-9]{9}$');
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'matchId', 'matchTitle', 'matchDate', 'startTime', 'venue', 'format',
+          'playerUid', 'playerName', 'playingRole', 'feeAmount', 'currency',
+          'paymentMethod', 'paymentStatus', 'paymentReference', 'confirmationCode',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'matchId', 'matchTitle', 'matchDate', 'startTime', 'venue', 'format',
+          'playerUid', 'playerName', 'playerPhone', 'playingRole', 'feeAmount', 'currency',
+          'paymentMethod', 'paymentStatus', 'paymentReference', 'confirmationCode',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.matchId)
+        && data.matchTitle is string && data.matchTitle.size() >= 3 && data.matchTitle.size() <= 100
+        && data.matchDate is string && data.matchDate.size() == 10 && data.matchDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.startTime is string && data.startTime.size() >= 3 && data.startTime.size() <= 20
+        && data.venue is string && data.venue.size() >= 3 && data.venue.size() <= 120
+        && isValidMatchFormat(data.format)
+        && isValidId(data.playerUid)
+        && data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 60
+        && (!data.keys().hasAny(['playerPhone']) || isValidIndianPhone(data.playerPhone))
+        && isValidPlayingRole(data.playingRole)
+        && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 50000
+        && data.currency is string && data.currency in ['INR', 'USD']
+        && data.paymentMethod is string && data.paymentMethod in ['Pay at Check-in / At Ground', 'UPI', 'Razorpay', 'Cash', 'Card', 'Club Wallet']
+        && data.paymentStatus is string && data.paymentStatus in ['pending', 'paid', 'refunded']
+        && data.paymentReference is string && data.paymentReference.size() >= 6 && data.paymentReference.size() <= 40 && data.paymentReference.matches('^[A-Za-z0-9_\\-]+$')
+        && data.confirmationCode is string && data.confirmationCode.size() >= 6 && data.confirmationCode.size() <= 20 && data.confirmationCode.matches('^[A-Z0-9\\-]+$')
+        && data.status is string && data.status in ['pending', 'confirmed', 'rejected', 'cancelled', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJoinRequest(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'playerName', 'playingRole', 'preferredLocation', 'preferredFormat',
+          'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerName', 'playerPhone', 'playingRole', 'preferredLocation', 'preferredFormat',
+          'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 60
+        && (!data.keys().hasAny(['playerPhone']) || isValidIndianPhone(data.playerPhone))
+        && isValidPlayingRole(data.playingRole)
+        && data.preferredLocation is string && data.preferredLocation in [
+          'Pune - Hadapsar', 'Pune - Katraj', 'Rajasthan - Pali', 'Rajasthan - Jaipur', 'Rajasthan - Udaipur'
+        ]
+        && data.preferredFormat is string && data.preferredFormat in [
+          'Leather Ball Cricket', 'Tennis Ball Cricket', 'Turf Cricket', 'All Formats'
+        ]
+        && data.note is string && data.note.size() <= 300
+        && data.status is string && data.status in ['pending', 'accepted', 'rejected']
+        && data.reviewedBy is string && data.reviewedBy.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'authorRole', 'category', 'title',
+          'body', 'commentsCount', 'lastCommentId', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'authorName', 'authorRole', 'category', 'title',
+          'body', 'commentsCount', 'lastCommentId', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 40
+        && data.category is string && data.category in ['Match Chatter', 'Training & Nets', 'Team Announcements', 'Gear & Kit']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 1500
+        && data.commentsCount is number && data.commentsCount >= 0 && data.commentsCount <= 10000
+        && data.lastCommentId is string && data.lastCommentId.size() <= 128
+        && data.visibility is string && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, postId) {
+      return data.keys().hasAll([
+          'postId', 'authorUid', 'authorName', 'authorRole', 'body', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'postId', 'authorUid', 'authorName', 'authorRole', 'body', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.postId)
+        && data.postId == postId
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 40
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+        && data.visibility is string && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClubPaymentSettings(data) {
+      return data.keys().hasAll(['upiId', 'payeeName', 'instructions', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['upiId', 'payeeName', 'instructions', 'updatedBy', 'updatedAt'])
+        && data.upiId is string && data.upiId.size() >= 5 && data.upiId.size() <= 80 && data.upiId.matches('^[a-zA-Z0-9.\\-_]{2,60}@[a-zA-Z0-9]{2,20}$')
+        && data.payeeName is string && data.payeeName.size() >= 2 && data.payeeName.size() <= 60
+        && data.instructions is string && data.instructions.size() <= 240
+        && data.updatedBy is string && data.updatedBy.size() >= 2 && data.updatedBy.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll([
+          'uid', 'playerName', 'serviceType', 'location', 'preferredDate',
+          'details', 'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerName', 'playerPhone', 'serviceType', 'location', 'preferredDate',
+          'details', 'status', 'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 60
+        && (!data.keys().hasAny(['playerPhone']) || isValidIndianPhone(data.playerPhone))
+        && data.serviceType is string && data.serviceType in [
+          'Turf Tournament & Matches',
+          'Net Practice (Leather Ball Cricket)',
+          'Cricket Training',
+          'Net Bowler',
+          'Organize of All Matches'
+        ]
+        && data.location is string && data.location in [
+          'Pune - Hadapsar', 'Pune - Katraj', 'Rajasthan - Pali', 'Rajasthan - Jaipur', 'Rajasthan - Udaipur'
+        ]
+        && data.preferredDate is string && data.preferredDate.size() == 10 && data.preferredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.details is string && data.details.size() >= 5 && data.details.size() <= 400
+        && data.status is string && data.status in ['pending', 'accepted', 'rejected']
+        && data.reviewedBy is string && data.reviewedBy.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 1: /admins/{adminId}
+    // ------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 1B: /clubSettings/{settingId} (Admin-Managed UPI Receiver)
+    // ------------------------------------------------------------------
+    match /clubSettings/{settingId} {
+      allow get: if settingId == 'payment';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && settingId == 'payment'
+        && isValidClubPaymentSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 2: /players/{userId} (Public Non-PII Player Profile)
+    // ------------------------------------------------------------------
+    match /players/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || (resource != null && existing().isPublic == true));
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidPlayerProfile(incoming(), userId)
+        && userId == request.auth.uid
+        && incoming().matchesPlayed == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidPlayerProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            userId == request.auth.uid
+            && incoming().matchesPlayed == existing().matchesPlayed
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoUrl', 'playingRole', 'battingStyle',
+              'bowlingStyle', 'jerseyNumber', 'experienceLevel', 'bio',
+              'isPublic', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoUrl', 'playingRole', 'battingStyle',
+              'bowlingStyle', 'jerseyNumber', 'experienceLevel', 'bio',
+              'matchesPlayed', 'isPublic', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Subcollection: /players/{userId}/private/{docId} (Strictly Owner-Only PII)
+      match /private/{docId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && docId == 'contact' && (userId == request.auth.uid || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'contact'
+          && userId == request.auth.uid
+          && isValidPlayerPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'contact'
+          && isValidPlayerPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (
+            (
+              userId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'email', 'phone', 'emergencyContact', 'city', 'updatedAt'
+              ])
+            )
+            ||
+            (
+              isAdmin()
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'email', 'phone', 'emergencyContact', 'city', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && docId == 'contact' && (userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 3: /matches/{matchId}
+    // ------------------------------------------------------------------
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && (isAdmin() || (resource != null && existing().visibility == 'public'));
+      allow list: if existing().visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(matchId)
+        && isValidMatch(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidId(matchId)
+        && isValidMatch(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin edits match details or lifecycle status
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'format', 'ballType', 'venue', 'matchDate', 'startTime',
+              'feeAmount', 'maxSlots', 'slotsFilled', 'captainName', 'description',
+              'imageKey', 'status', 'operationType', 'overs', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Player (verified or instant guest) reserves 1 slot atomically with booking creation
+          (
+            existing().status == 'open'
+            && existing().slotsFilled < existing().maxSlots
+            && incoming().slotsFilled == existing().slotsFilled + 1
+            && incoming().status == (incoming().slotsFilled == existing().maxSlots ? 'full' : 'open')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['slotsFilled', 'status', 'lastBookingId', 'updatedAt'])
+            && isValidId(incoming().lastBookingId)
+            && !exists(/databases/$(database)/documents/bookings/$(incoming().lastBookingId))
+            && existsAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId))
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.matchId == matchId
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.status in ['pending', 'confirmed']
+          )
+          ||
+          // Action 3: Player cancels and releases 1 slot atomically with booking cancellation
+          (
+            (existing().status == 'open' || existing().status == 'full')
+            && existing().slotsFilled > 0
+            && incoming().slotsFilled == existing().slotsFilled - 1
+            && incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['slotsFilled', 'status', 'lastBookingId', 'updatedAt'])
+            && isValidId(incoming().lastBookingId)
+            && exists(/databases/$(database)/documents/bookings/$(incoming().lastBookingId))
+            && get(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.matchId == matchId
+            && get(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.status in ['pending', 'confirmed']
+            && getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.status == 'cancelled'
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(matchId);
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 4: /bookings/{bookingId}
+    // ------------------------------------------------------------------
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId)
+        && (
+          isAdmin()
+          || (isVerifiedUser() && resource != null && existing().playerUid == request.auth.uid)
+          || (resource != null && isGuestId(existing().playerUid))
+        );
+
+      allow list: if isVerifiedUser()
+        && (existing().playerUid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().keys().hasAny(['playerPhone'])
+        && isValidIndianPhone(incoming().playerPhone)
+        && (
+          (isVerifiedUser() && incoming().playerUid == request.auth.uid)
+          || (!isSignedIn() && isGuestId(incoming().playerUid))
+        )
+        && bookingId == incoming().matchId + '_' + incoming().playerUid
+        && incoming().status == 'pending'
+        && incoming().paymentMethod == 'Pay at Check-in / At Ground'
+        && incoming().paymentStatus == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/matches/$(incoming().matchId))
+        && get(/databases/$(database)/documents/matches/$(incoming().matchId)).data.status == 'open'
+        && get(/databases/$(database)/documents/matches/$(incoming().matchId)).data.feeAmount == incoming().feeAmount
+        && getAfter(/databases/$(database)/documents/matches/$(incoming().matchId)).data.slotsFilled
+           == get(/databases/$(database)/documents/matches/$(incoming().matchId)).data.slotsFilled + 1;
+
+      allow update: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().playerUid == existing().playerUid
+        && incoming().matchId == existing().matchId
+        && incoming().feeAmount == existing().feeAmount
+        && incoming().paymentReference == existing().paymentReference
+        && incoming().confirmationCode == existing().confirmationCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Booking owner cancels their pending/confirmed slot atomically releasing the match slot
+          (
+            existing().status in ['pending', 'confirmed']
+            && (
+              (isVerifiedUser() && existing().playerUid == request.auth.uid)
+              || (!isSignedIn() && isGuestId(existing().playerUid))
+            )
+            && incoming().status == 'cancelled'
+            && incoming().paymentStatus == 'refunded'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])
+            && exists(/databases/$(database)/documents/matches/$(existing().matchId))
+            && getAfter(/databases/$(database)/documents/matches/$(existing().matchId)).data.slotsFilled
+               == get(/databases/$(database)/documents/matches/$(existing().matchId)).data.slotsFilled - 1
+          )
+          ||
+          // Action 2: Club Admin accepts, rejects, or marks booking completed
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 6: /joinRequests/{userId} (Player Team Join Requests)
+    // ------------------------------------------------------------------
+    match /joinRequests/{userId} {
+      allow get: if isValidId(userId)
+        && (
+          isAdmin()
+          || (isVerifiedUser() && userId == request.auth.uid)
+          || (resource != null && isGuestId(userId) && existing().uid == userId)
+        );
+
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().uid == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && (
+          (isVerifiedUser() && userId == request.auth.uid)
+          || (!isSignedIn() && isGuestId(userId))
+        )
+        && isValidJoinRequest(incoming(), userId)
+        && incoming().keys().hasAny(['playerPhone'])
+        && isValidIndianPhone(incoming().playerPhone)
+        && incoming().status == 'pending'
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidJoinRequest(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin accepts or rejects the player's join request
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt'])
+          )
+          ||
+          // Action 2: Player resubmits after a rejection
+          (
+            (
+              (isVerifiedUser() && userId == request.auth.uid)
+              || (!isSignedIn() && isGuestId(userId))
+            )
+            && existing().status == 'rejected'
+            && incoming().status == 'pending'
+            && incoming().reviewedBy == ''
+            && incoming().keys().hasAny(['playerPhone'])
+            && isValidIndianPhone(incoming().playerPhone)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'playerName', 'playerPhone', 'playingRole', 'preferredLocation', 'preferredFormat',
+              'note', 'status', 'reviewedBy', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 6B: /serviceRequests/{requestId} (Cricket Service Requests)
+    // ------------------------------------------------------------------
+    match /serviceRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && (
+          isAdmin()
+          || (isVerifiedUser() && resource != null && existing().uid == request.auth.uid)
+          || (resource != null && isGuestId(existing().uid))
+        );
+
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().uid == request.auth.uid);
+
+      allow create: if isValidId(requestId)
+        && isValidServiceRequest(incoming())
+        && incoming().keys().hasAny(['playerPhone'])
+        && isValidIndianPhone(incoming().playerPhone)
+        && (
+          (isVerifiedUser() && incoming().uid == request.auth.uid)
+          || (!isSignedIn() && isGuestId(incoming().uid))
+        )
+        && incoming().status == 'pending'
+        && incoming().reviewedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidServiceRequest(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
+
+      allow delete: if isValidId(requestId)
+        && (
+          isAdmin()
+          || (isVerifiedUser() && existing().uid == request.auth.uid && existing().status == 'pending')
+          || (!isSignedIn() && isGuestId(existing().uid) && existing().status == 'pending')
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 5: /posts/{postId} (Legacy Clubhouse Posts)
+    // ------------------------------------------------------------------
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (isAdmin() || (resource != null && existing().visibility == 'public'));
+      allow list: if existing().visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().commentsCount == 0
+        && incoming().lastCommentId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            (existing().authorUid == request.auth.uid || isAdmin())
+            && incoming().commentsCount == existing().commentsCount
+            && incoming().lastCommentId == existing().lastCommentId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'updatedAt'])
+          )
+          ||
+          (
+            isValidId(incoming().lastCommentId)
+            && incoming().commentsCount == existing().commentsCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId))
+            && existsAfter(/databases/$(database)/documents/posts/$(postId)/comments/$(incoming().lastCommentId))
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId)
+          && isValidId(commentId)
+          && resource != null
+          && existing().visibility == 'public'
+          && exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow list: if isValidId(postId)
+          && existing().visibility == 'public'
+          && exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.commentsCount
+             == get(/databases/$(database)/documents/posts/$(postId)).data.commentsCount + 1
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.lastCommentId == commentId;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && (existing().authorUid == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

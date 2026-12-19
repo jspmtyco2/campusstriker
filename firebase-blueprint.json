@@ -1,0 +1,854 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted club administrator registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Administrator user UID."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public cricket player profile containing non-PII athletic details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Player public display name."
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional avatar photo URL."
+        },
+        "playingRole": {
+          "type": "string",
+          "enum": ["Batter", "Bowler", "All-Rounder", "Wicketkeeper"],
+          "description": "Primary cricket playing role."
+        },
+        "battingStyle": {
+          "type": "string",
+          "enum": ["Right-hand bat", "Left-hand bat"],
+          "description": "Batting handedness."
+        },
+        "bowlingStyle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50,
+          "description": "Bowling style or None."
+        },
+        "jerseyNumber": {
+          "type": "number",
+          "description": "Preferred squad jersey number (0 to 99)."
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["Beginner", "Club Regular", "League Competitive"],
+          "description": "Playing experience level."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Short player introduction."
+        },
+        "matchesPlayed": {
+          "type": "number",
+          "description": "Count of club matches played."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the player profile is visible in the club roster."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "playingRole",
+        "battingStyle",
+        "bowlingStyle",
+        "jerseyNumber",
+        "experienceLevel",
+        "bio",
+        "matchesPlayed",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerPrivateContact": {
+      "title": "PlayerPrivateContact",
+      "description": "Strictly isolated PII contact record accessible only to the player or club admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Player contact email."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "Player mobile phone number."
+        },
+        "emergencyContact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Emergency contact name and number."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Player home neighborhood or city."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["uid", "email", "phone", "emergencyContact", "city", "updatedAt"]
+    },
+    "CricketMatch": {
+      "title": "CricketMatch",
+      "description": "Scheduled club cricket match or net session available for player booking.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Fixture title."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["T20 Match", "40-Over Leather", "Turf Box Cricket", "Net Practice"],
+          "description": "Match or training format."
+        },
+        "ballType": {
+          "type": "string",
+          "enum": ["Red Leather", "White Leather", "Tennis Ball"],
+          "description": "Cricket ball used."
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Ground name and location."
+        },
+        "matchDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Match date in YYYY-MM-DD format."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "description": "Scheduled toss or start time."
+        },
+        "feeAmount": {
+          "type": "number",
+          "description": "Match fee per player in INR (0 to 50000)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD"],
+          "description": "Currency code (INR default)."
+        },
+        "maxSlots": {
+          "type": "number",
+          "description": "Total available player slots (2 to 30)."
+        },
+        "slotsFilled": {
+          "type": "number",
+          "description": "Number of currently booked slots."
+        },
+        "captainName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Lead captain or session coach."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Match rules, kit notes, and pitch details."
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": [
+            "hero_cricket_turf",
+            "night_turf_match",
+            "net_practice_session",
+            "team_huddle_pavilion"
+          ],
+          "description": "Visual asset key for fixture display."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "full", "completed", "cancelled"],
+          "description": "Fixture lifecycle status."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for query enforcement."
+        },
+        "lastBookingId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Most recent booking ID referencing an atomic slot update."
+        },
+        "operationType": {
+          "type": "string",
+          "enum": [
+            "Turf Tournament & Matches",
+            "Net Practice (Leather Ball Cricket)",
+            "Cricket Training",
+            "Net Bowler",
+            "Organize of All Matches"
+          ],
+          "description": "Club operation category selected by Admin when hosting the match."
+        },
+        "overs": {
+          "type": "number",
+          "description": "Number of overs for this match (1 to 50)."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created the match."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "title",
+        "format",
+        "ballType",
+        "venue",
+        "matchDate",
+        "startTime",
+        "feeAmount",
+        "currency",
+        "maxSlots",
+        "slotsFilled",
+        "captainName",
+        "description",
+        "imageKey",
+        "status",
+        "visibility",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchBooking": {
+      "title": "MatchBooking",
+      "description": "Player match slot reservation and payment receipt record.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referenced match document ID."
+        },
+        "matchTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Snapshot of match title."
+        },
+        "matchDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Snapshot of match date."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "description": "Snapshot of start time."
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Snapshot of venue."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["T20 Match", "40-Over Leather", "Turf Box Cricket", "Net Practice"],
+          "description": "Snapshot of match format."
+        },
+        "playerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Booking owner Firebase Auth UID."
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Booked player display name."
+        },
+        "playerPhone": {
+          "type": "string",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^\\+91[6-9][0-9]{9}$",
+          "description": "Verified Indian mobile number (+91XXXXXXXXXX)."
+        },
+        "playingRole": {
+          "type": "string",
+          "enum": ["Batter", "Bowler", "All-Rounder", "Wicketkeeper"],
+          "description": "Selected role for this fixture."
+        },
+        "feeAmount": {
+          "type": "number",
+          "description": "Match fee in INR (0 to 50000)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD"],
+          "description": "Currency code (INR default)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Pay at Check-in / At Ground", "UPI", "Razorpay", "Cash", "Card", "Club Wallet"],
+          "description": "Selected payment option (Pay at Check-in / At Ground)."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pending", "paid", "refunded"],
+          "description": "Payment lifecycle state."
+        },
+        "paymentReference": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_\\-]+$",
+          "description": "Ground check-in pass or club settlement reference."
+        },
+        "confirmationCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Short match check-in code."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "rejected", "cancelled", "completed"],
+          "description": "Booking lifecycle state including Admin approval."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Booking server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "matchId",
+        "matchTitle",
+        "matchDate",
+        "startTime",
+        "venue",
+        "format",
+        "playerUid",
+        "playerName",
+        "playerPhone",
+        "playingRole",
+        "feeAmount",
+        "currency",
+        "paymentMethod",
+        "paymentStatus",
+        "paymentReference",
+        "confirmationCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JoinRequest": {
+      "title": "JoinRequest",
+      "description": "Player request to join the Campus Striker team reviewed by Admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Requesting player UID."
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Player display name."
+        },
+        "playerPhone": {
+          "type": "string",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^\\+91[6-9][0-9]{9}$",
+          "description": "Indian mobile number (+91XXXXXXXXXX)."
+        },
+        "playingRole": {
+          "type": "string",
+          "enum": ["Batter", "Bowler", "All-Rounder", "Wicketkeeper"],
+          "description": "Primary cricket playing role."
+        },
+        "preferredLocation": {
+          "type": "string",
+          "enum": [
+            "Pune - Hadapsar",
+            "Pune - Katraj",
+            "Rajasthan - Pali",
+            "Rajasthan - Jaipur",
+            "Rajasthan - Udaipur"
+          ],
+          "description": "Preferred Campus Striker location."
+        },
+        "preferredFormat": {
+          "type": "string",
+          "enum": [
+            "Leather Ball Cricket",
+            "Tennis Ball Cricket",
+            "Turf Cricket",
+            "All Formats"
+          ],
+          "description": "Preferred cricket format."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Optional note about cricket skills or availability."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "rejected"],
+          "description": "Admin approval status."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Admin name who accepted or declined the request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Request creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "playerName",
+        "playerPhone",
+        "playingRole",
+        "preferredLocation",
+        "preferredFormat",
+        "note",
+        "status",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public clubhouse post shared between community players and team captains.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Post author Firebase Auth UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Author display name."
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Author playing role or Captain title."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Match Chatter", "Training & Nets", "Team Announcements", "Gear & Kit"],
+          "description": "Discussion category."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Post headline."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500,
+          "description": "Post message content."
+        },
+        "commentsCount": {
+          "type": "number",
+          "description": "Atomic count of replies in the comments subcollection."
+        },
+        "lastCommentId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "ID of the most recently added comment for atomic verification."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for query enforcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Post creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "authorRole",
+        "category",
+        "title",
+        "body",
+        "commentsCount",
+        "lastCommentId",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Player reply inside a clubhouse discussion post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent post document ID."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Comment author Firebase Auth UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Comment author display name."
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Comment author playing role."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Reply text content."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for query enforcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Comment creation server timestamp."
+        }
+      },
+      "required": [
+        "postId",
+        "authorUid",
+        "authorName",
+        "authorRole",
+        "body",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "ClubPaymentSettings": {
+      "title": "ClubPaymentSettings",
+      "description": "Admin-configured real UPI receiver details for Campus Striker match fee collection.",
+      "type": "object",
+      "properties": {
+        "upiId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9.\\-_]{2,60}@[a-zA-Z0-9]{2,20}$",
+          "description": "Club official UPI ID (PhonePe, GPay, Paytm, BHIM)."
+        },
+        "payeeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Payee account display name shown in UPI apps."
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional payment instructions for players."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Admin name who last saved the payment settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["upiId", "payeeName", "instructions", "updatedBy", "updatedAt"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Player or organizer request for a specific Campus Striker cricket service.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Requesting user Firebase Auth UID."
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Requester display name."
+        },
+        "playerPhone": {
+          "type": "string",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^\\+91[6-9][0-9]{9}$",
+          "description": "Indian mobile number (+91XXXXXXXXXX)."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Turf Tournament & Matches",
+            "Net Practice (Leather Ball Cricket)",
+            "Cricket Training",
+            "Net Bowler",
+            "Organize of All Matches"
+          ],
+          "description": "Selected Campus Striker service."
+        },
+        "location": {
+          "type": "string",
+          "enum": [
+            "Pune - Hadapsar",
+            "Pune - Katraj",
+            "Rajasthan - Pali",
+            "Rajasthan - Jaipur",
+            "Rajasthan - Udaipur"
+          ],
+          "description": "Preferred ground location."
+        },
+        "preferredDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Requested service date in YYYY-MM-DD format."
+        },
+        "details": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Operational requirements such as bowling style, batch timing, or team count."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "rejected"],
+          "description": "Admin review status."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Admin name who reviewed the service request."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "playerName",
+        "playerPhone",
+        "serviceType",
+        "location",
+        "preferredDate",
+        "details",
+        "status",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted club admin registry."
+    },
+    "/clubSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/ClubPaymentSettings" },
+      "description": "Club payment configuration (settingId='payment')."
+    },
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public non-PII player profiles."
+    },
+    "/players/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PlayerPrivateContact" },
+      "description": "Strictly owner-only private PII contact information (docId='contact')."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/CricketMatch" },
+      "description": "Publicly listed upcoming and historical club cricket matches."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/MatchBooking" },
+      "description": "Player match reservations and payment records keyed by {matchId}_{playerUid}."
+    },
+    "/joinRequests/{userId}": {
+      "schema": { "$ref": "#/entities/JoinRequest" },
+      "description": "Player requests to join the Campus Striker squad reviewed by Club Admin."
+    },
+    "/serviceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Operational booking and inquiry requests submitted from Campus Striker Services."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public clubhouse discussion posts."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Replies under a clubhouse discussion post."
+    }
+  }
+}
