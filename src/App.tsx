@@ -20,6 +20,7 @@ import { MatchesView } from './components/MatchesView';
 import { ProfileView } from './components/ProfileView';
 import { ServicesView } from './components/ServicesView';
 import { AuthProvider, useAuth, type AuthPortal } from './contexts/AuthContext';
+import { trackSectionExplore, trackSiteVisit } from './lib/analytics';
 import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from './lib/firebase';
 import { getLocalBookings, replaceLocalBookings } from './lib/guestPlayer';
 import { LEGACY_STARTER_MATCH_IDS } from './lib/starterData';
@@ -129,6 +130,11 @@ function CampusStrikerShell() {
     void loadBookings();
   }, [loadBookings]);
 
+  useEffect(() => {
+    if (!authReady || isAdmin) return;
+    void trackSiteVisit(false);
+  }, [authReady, isAdmin]);
+
   // Automatically remove any pre-seeded starter matches from Firestore once Admin signs in
   useEffect(() => {
     if (!authReady || !user || !isAdmin) return;
@@ -237,6 +243,9 @@ function CampusStrikerShell() {
 
   const handleNavigate = (tab: NavTab) => {
     setActiveTab(tab);
+    if (!isAdmin && (tab === 'matches' || tab === 'services')) {
+      void trackSectionExplore(tab, false);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

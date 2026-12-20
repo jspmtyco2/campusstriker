@@ -807,6 +807,41 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SiteStats": {
+      "title": "SiteStats",
+      "description": "Aggregate non-PII visitor, active session, and page explore counters visible only to Club Admin.",
+      "type": "object",
+      "properties": {
+        "totalViews": {
+          "type": "number",
+          "description": "Total website visit sessions recorded."
+        },
+        "uniqueVisitors": {
+          "type": "number",
+          "description": "Total unique browsers/devices that opened the website."
+        },
+        "matchesExplores": {
+          "type": "number",
+          "description": "Total sessions exploring the Matches page."
+        },
+        "servicesExplores": {
+          "type": "number",
+          "description": "Total sessions exploring the Services page."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last recorded view."
+        }
+      },
+      "required": [
+        "totalViews",
+        "uniqueVisitors",
+        "matchesExplores",
+        "servicesExplores",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -817,6 +852,10 @@
     "/clubSettings/{settingId}": {
       "schema": { "$ref": "#/entities/ClubPaymentSettings" },
       "description": "Club payment configuration (settingId='payment')."
+    },
+    "/clubStats/{statId}": {
+      "schema": { "$ref": "#/entities/SiteStats" },
+      "description": "Aggregate visitor and explore view counts (statId='overview')."
     },
     "/players/{userId}": {
       "schema": { "$ref": "#/entities/PlayerProfile" },

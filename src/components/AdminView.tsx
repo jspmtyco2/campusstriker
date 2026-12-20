@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Eye, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import {
   collection,
   deleteDoc,
@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { useAuth, type AuthPortal } from '../contexts/AuthContext';
+import type { SiteStatsSnapshot } from '../lib/analytics';
 import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from '../lib/firebase';
 import { futureIsoDate } from '../lib/starterData';
 import {
@@ -62,6 +63,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const [serviceRequests, setServiceRequests] = useState<ServiceRequest[]>([]);
   const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
+
+  const [siteStats, setSiteStats] = useState<SiteStatsSnapshot>({
+    totalViews: 0,
+    uniqueVisitors: 0,
+    matchesExplores: 0,
+    servicesExplores: 0,
+  });
+  const [statsLoading, setStatsLoading] = useState(false);
 
   const [requestTab, setRequestTab] = useState<'bookings' | 'services' | 'team'>('bookings');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -170,13 +179,50 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
   };
 
+  const loadSiteStats = async () => {
+    if (!user || !isAdmin) return;
+    setStatsLoading(true);
+    try {
+      const snap = await getDoc(doc(db, 'clubStats', 'overview'));
+      if (snap.exists()) {
+        const data = snap.data() as Partial<SiteStatsSnapshot>;
+        setSiteStats({
+          totalViews: typeof data.totalViews === 'number' ? data.totalViews : 0,
+          uniqueVisitors: typeof data.uniqueVisitors === 'number' ? data.uniqueVisitors : 0,
+          matchesExplores: typeof data.matchesExplores === 'number' ? data.matchesExplores : 0,
+          servicesExplores: typeof data.servicesExplores === 'number' ? data.servicesExplores : 0,
+          updatedAt: data.updatedAt,
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, 'clubStats/overview');
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (user && isAdmin) {
       void loadAllClubBookings();
       void loadAllServiceRequests();
       void loadAllJoinRequests();
+      void loadSiteStats();
     }
   }, [user, isAdmin]);
+
+  const activePlayersCount = useMemo(() => {
+    const keys = new Set<string>();
+    for (const b of allBookings) {
+      keys.add(b.playerPhone || b.playerUid);
+    }
+    for (const r of serviceRequests) {
+      keys.add(r.playerPhone || r.uid);
+    }
+    for (const j of joinRequests) {
+      keys.add(j.playerPhone || j.uid);
+    }
+    return keys.size;
+  }, [allBookings, serviceRequests, joinRequests]);
 
   if (!user || !isAdmin) {
     return (
@@ -507,6 +553,89 @@ export const AdminView: React.FC<AdminViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Visitors, Users & Explore Views (Admin Only) */}
+      <section className="bg-white border border-[#E3E7E4] rounded-2xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E3E7E4]">
+          <div>
+            <p className="text-xs font-medium text-[#0E5A3B]">Live Website Traffic (Admin Only)</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#111C18] tracking-tight mt-0.5">
+              Visitors, Active Users &amp; Explore Views
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={statsLoading}
+            onClick={() => {
+              void loadSiteStats();
+              void loadAllClubBookings();
+              void loadAllServiceRequests();
+              void loadAllJoinRequests();
+            }}
+            className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#111C18] bg-[#F1F4F2] hover:bg-[#E3E7E4] rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${statsLoading ? 'animate-spin' : ''}`} />
+            {statsLoading ? 'Refreshing...' : 'Refresh Counts'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4">
+            <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
+              <Users className="w-3.5 h-3.5 text-[#0E5A3B]" />
+              <span>Unique Visitors</span>
+            </div>
+            <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#111C18] tabular-nums mt-1.5">
+              {statsLoading ? '—' : siteStats.uniqueVisitors}
+            </p>
+            <p className="text-[11px] text-[#52605A] mt-0.5">New devices/users</p>
+          </div>
+
+          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4">
+            <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
+              <Eye className="w-3.5 h-3.5 text-[#0E5A3B]" />
+              <span>Total Site Views</span>
+            </div>
+            <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#111C18] tabular-nums mt-1.5">
+              {statsLoading ? '—' : siteStats.totalViews}
+            </p>
+            <p className="text-[11px] text-[#52605A] mt-0.5">Explore sessions</p>
+          </div>
+
+          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4">
+            <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0E5A3B]" />
+              <span>Players Joined / Added</span>
+            </div>
+            <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#0E5A3B] tabular-nums mt-1.5">
+              {activePlayersCount}
+            </p>
+            <p className="text-[11px] text-[#52605A] mt-0.5">Bookings &amp; requests</p>
+          </div>
+
+          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4">
+            <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
+              <Eye className="w-3.5 h-3.5 text-[#0E5A3B]" />
+              <span>Matches Explored</span>
+            </div>
+            <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#111C18] tabular-nums mt-1.5">
+              {statsLoading ? '—' : siteStats.matchesExplores}
+            </p>
+            <p className="text-[11px] text-[#52605A] mt-0.5">Matches page views</p>
+          </div>
+
+          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4 col-span-2 md:col-span-1">
+            <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
+              <Eye className="w-3.5 h-3.5 text-[#0E5A3B]" />
+              <span>Services Explored</span>
+            </div>
+            <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#111C18] tabular-nums mt-1.5">
+              {statsLoading ? '—' : siteStats.servicesExplores}
+            </p>
+            <p className="text-[11px] text-[#52605A] mt-0.5">Services page views</p>
+          </div>
+        </div>
+      </section>
 
       {/* Player Requests Approval Center (Top Priority Admin Queue) */}
       <section className="bg-white border border-[#E3E7E4] rounded-2xl p-6 space-y-5">

@@ -290,6 +290,16 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSiteStats(data) {
+      return data.keys().hasAll(['totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'updatedAt'])
+        && data.keys().hasOnly(['totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'updatedAt'])
+        && data.totalViews is number && data.totalViews >= 0 && data.totalViews <= 100000000
+        && data.uniqueVisitors is number && data.uniqueVisitors >= 0 && data.uniqueVisitors <= 100000000
+        && data.matchesExplores is number && data.matchesExplores >= 0 && data.matchesExplores <= 100000000
+        && data.servicesExplores is number && data.servicesExplores >= 0 && data.servicesExplores <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
     // ------------------------------------------------------------------
     // Collection 1: /admins/{adminId}
     // ------------------------------------------------------------------
@@ -309,6 +319,44 @@ service cloud.firestore {
         && settingId == 'payment'
         && isValidClubPaymentSettings(incoming())
         && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection 1C: /clubStats/{statId} (Admin-Only Visitor & View Counts)
+    // ------------------------------------------------------------------
+    match /clubStats/{statId} {
+      allow get: if isValidId(statId) && statId == 'overview' && isAdmin();
+      allow list: if false;
+
+      allow create: if isValidId(statId)
+        && statId == 'overview'
+        && isValidSiteStats(incoming())
+        && incoming().totalViews in [0, 1]
+        && incoming().uniqueVisitors in [0, 1]
+        && incoming().matchesExplores in [0, 1]
+        && incoming().servicesExplores in [0, 1]
+        && (incoming().totalViews + incoming().uniqueVisitors + incoming().matchesExplores + incoming().servicesExplores) >= 1
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(statId)
+        && statId == 'overview'
+        && isValidSiteStats(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'updatedAt'
+        ])
+        && (incoming().totalViews == existing().totalViews || incoming().totalViews == existing().totalViews + 1)
+        && (incoming().uniqueVisitors == existing().uniqueVisitors || incoming().uniqueVisitors == existing().uniqueVisitors + 1)
+        && (incoming().matchesExplores == existing().matchesExplores || incoming().matchesExplores == existing().matchesExplores + 1)
+        && (incoming().servicesExplores == existing().servicesExplores || incoming().servicesExplores == existing().servicesExplores + 1)
+        && (
+          incoming().totalViews > existing().totalViews ||
+          incoming().uniqueVisitors > existing().uniqueVisitors ||
+          incoming().matchesExplores > existing().matchesExplores ||
+          incoming().servicesExplores > existing().servicesExplores
+        );
+
       allow delete: if false;
     }
 
