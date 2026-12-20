@@ -225,15 +225,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E3E7E4]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/15">
         <div>
-          <p className="text-xs font-medium text-[#52605A]">
+          <p className="text-xs font-medium text-[#FDBA74]">
             {isAdmin
               ? `Founder & Admin Account · ${FOUNDER_NAME}`
               : 'Instant Player Profile (No Mobile No or Email ID Needed)'}{' '}
             · <span className="font-mono tabular-nums">{bookingsCount} club bookings</span>
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#111C18] tracking-tight mt-1">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             {displayName.trim() || profile?.displayName || 'Player Profile'}
           </h1>
         </div>
@@ -243,7 +243,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className="min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#111C18] hover:bg-[#23352E] rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <ShieldCheck className="w-4 h-4" />
               Admin Portal

@@ -25,7 +25,7 @@ import { getLocalBookings, replaceLocalBookings } from './lib/guestPlayer';
 import { LEGACY_STARTER_MATCH_IDS } from './lib/starterData';
 import type { CricketMatch, MatchBooking, NavTab } from './types/cricket';
 
-const CLUB_LOGO_URL = '/assets/aistudio/WhatsApp_Image_2026-12-13_at_20.18.30_e2bc1ced.jpeg';
+const CLUB_LOGO_URL = '/assets/aistudio/Campus_Strikers_Cricket_Club_Emblem_ca8c970b.png';
 
 function CampusStrikerShell() {
   const { user, authReady, isVerified, isAdmin, activePortal, logout } = useAuth();
@@ -241,9 +241,9 @@ function CampusStrikerShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8F6] text-[#111C18]">
+    <div className="min-h-screen flex flex-col cs-page-bg text-[#111C18]">
       {/* Top Bar Contract: Single Row, 3 Zones (Wordmark — 5 Nav Links — 1 Primary CTA) */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E3E7E4]">
+      <header className="sticky top-0 z-30 bg-[#081526]/92 backdrop-blur-md border-b border-white/12">
         <div className="max-w-7xl mx-auto h-14 md:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           {/* Zone 1: Small Club Logo + Wordmark */}
           <button
@@ -254,9 +254,9 @@ function CampusStrikerShell() {
             <img
               src={CLUB_LOGO_URL}
               alt="Campus Strikers Cricket Club logo"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-[#D4DCD7] shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0"
             />
-            <span className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#111C18]">
+            <span className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
               CAMPUS STRIKER
             </span>
           </button>
@@ -264,7 +264,7 @@ function CampusStrikerShell() {
           {/* Zone 2: 5 concise single-line text nav links (Desktop / Tablet) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#52605A]"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
           >
             {desktopNavItems.map((item) => {
               const active = activeTab === item.id;
@@ -275,8 +275,8 @@ function CampusStrikerShell() {
                   onClick={() => handleNavigate(item.id)}
                   className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'border-[#0E5A3B] text-[#111C18] font-semibold'
-                      : 'border-transparent hover:text-[#111C18] hover:border-[#D4DCD7]'
+                      ? 'border-[#F97316] text-white font-semibold'
+                      : 'border-transparent hover:text-white hover:border-white/30'
                   }`}
                 >
                   {item.label}
@@ -295,7 +295,7 @@ function CampusStrikerShell() {
                   handleNavigate('home');
                   notify('Logged out of Admin Portal.');
                 }}
-                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#111C18] bg-[#ECEFED] hover:bg-[#DDE3DF] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/15 rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
                 Admin Log Out
               </button>
@@ -303,7 +303,7 @@ function CampusStrikerShell() {
               <button
                 type="button"
                 onClick={() => handleOpenAuth('admin', 'signin')}
-                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#111C18] hover:bg-[#23352E] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
                 Admin Login
               </button>
@@ -377,19 +377,19 @@ function CampusStrikerShell() {
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="hidden md:block bg-white border-t border-[#E3E7E4]">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#52605A]">
+      <footer className="hidden md:block bg-[#081526]/92 border-t border-white/12">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-300">
           <div className="flex items-center gap-3">
             <img
               src={CLUB_LOGO_URL}
               alt="Campus Strikers Cricket Club logo"
-              className="w-9 h-9 rounded-full object-cover border border-[#D4DCD7] shrink-0"
+              className="w-10 h-10 object-contain shrink-0"
             />
             <div>
-              <p className="font-display text-lg font-bold text-[#111C18] tracking-tight">
+              <p className="font-display text-lg font-bold text-white tracking-tight">
                 CAMPUS STRIKER
               </p>
-              <p className="mt-0.5">
+              <p className="mt-0.5 text-slate-400">
                 Founder: {FOUNDER_NAME} · Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)
               </p>
             </div>
@@ -399,21 +399,21 @@ function CampusStrikerShell() {
             <button
               type="button"
               onClick={() => handleNavigate('matches')}
-              className="hover:text-[#111C18] transition-colors"
+              className="hover:text-white transition-colors"
             >
               Upcoming Matches
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('services')}
-              className="hover:text-[#111C18] transition-colors"
+              className="hover:text-white transition-colors"
             >
               Services
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('bookings')}
-              className="hover:text-[#111C18] transition-colors"
+              className="hover:text-white transition-colors"
             >
               My Bookings
             </button>
@@ -421,7 +421,7 @@ function CampusStrikerShell() {
               <button
                 type="button"
                 onClick={() => handleNavigate('admin')}
-                className="font-semibold text-[#0E5A3B] hover:underline transition-colors"
+                className="font-semibold text-[#FDBA74] hover:underline transition-colors"
               >
                 Admin Portal
               </button>
@@ -429,7 +429,7 @@ function CampusStrikerShell() {
               <button
                 type="button"
                 onClick={() => handleOpenAuth('admin', 'signin')}
-                className="hover:text-[#111C18] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 Admin Login
               </button>
@@ -441,7 +441,7 @@ function CampusStrikerShell() {
       {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, Total Sticky <= 15% Viewport) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E3E7E4] pb-safe"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#081526]/95 backdrop-blur-md border-t border-white/12 pb-safe"
       >
         <div className="grid grid-cols-5 h-16 items-center">
           {mobileNavItems.map((item) => {
@@ -453,7 +453,7 @@ function CampusStrikerShell() {
                 type="button"
                 onClick={() => handleNavigate(item.id)}
                 className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
-                  active ? 'text-[#0E5A3B]' : 'text-[#52605A]'
+                  active ? 'text-[#FDBA74]' : 'text-slate-400'
                 }`}
               >
                 <Icon className="w-5 h-5" />

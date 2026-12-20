@@ -454,16 +454,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E3E7E4]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/15">
         <div>
-          <p className="text-xs font-medium text-[#0E5A3B]">
+          <p className="text-xs font-medium text-[#FDBA74]">
             Campus Striker Admin Portal · Founder &amp; Admin: {FOUNDER_NAME}
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#111C18] tracking-tight mt-1">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             Club Control Center
           </h1>
         </div>
-        <p className="text-xs font-medium text-[#52605A]">
+        <p className="text-xs font-medium text-slate-300">
           Only Admin-published open matches appear to players
         </p>
       </div>

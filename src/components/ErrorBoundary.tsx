@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F7F8F6] flex items-center justify-center p-6">
+        <div className="min-h-screen cs-page-bg flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-white border border-[#E3E7E4] rounded-2xl p-8 text-center">
             <h1 className="font-display text-3xl font-bold text-[#111C18] tracking-tight">
               Something went off pitch

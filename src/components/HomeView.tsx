@@ -150,17 +150,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Upcoming Matches Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E3E7E4]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/15">
           <div>
-            <p className="text-xs font-medium text-[#52605A]">01. Upcoming Schedule</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111C18] tracking-tight mt-1">
+            <p className="text-xs font-medium text-[#FDBA74]">01. Upcoming Schedule</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight mt-1">
               Reserve Your Spot With the Squad
             </h2>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('matches')}
-            className="text-sm font-semibold text-[#0E5A3B] hover:underline underline-offset-4 inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
+            className="text-sm font-semibold text-[#FDBA74] hover:text-white hover:underline underline-offset-4 inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
           >
             View full fixture calendar
             <ArrowRight className="w-4 h-4" />
@@ -327,9 +327,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Match Formats Asymmetric Bento Showcase */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="pb-6 border-b border-[#E3E7E4]">
-          <p className="text-xs font-medium text-[#52605A]">02. Cricket Formats</p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111C18] tracking-tight mt-1">
+        <div className="pb-6 border-b border-white/15">
+          <p className="text-xs font-medium text-[#FDBA74]">02. Cricket Formats</p>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight mt-1">
             Leather Ball, Tennis Ball &amp; Turf Cricket
           </h2>
         </div>
@@ -337,7 +337,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div className="lg:col-span-7 bg-white border border-[#E3E7E4] rounded-2xl overflow-hidden flex flex-col">
             <div className="aspect-[16/10] w-full overflow-hidden">
-              <ResilientImage imageKey="night_turf_match" label="Floodlit Turf Cricket" />
+              <ResilientImage
+                imageKey="night_turf_match"
+                label="Competitive Cricket"
+                className="w-full h-full object-cover object-[50%_58%]"
+              />
             </div>
             <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
               <div>
@@ -408,9 +412,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Founder & Locations Section (Cleanly showing ONLY Founder Name & Locations) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="pb-6 border-b border-[#E3E7E4]">
-          <p className="text-xs font-medium text-[#52605A]">03. Club Details</p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111C18] tracking-tight mt-1">
+        <div className="pb-6 border-b border-white/15">
+          <p className="text-xs font-medium text-[#FDBA74]">03. Club Details</p>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight mt-1">
             Founder &amp; Locations
           </h2>
         </div>

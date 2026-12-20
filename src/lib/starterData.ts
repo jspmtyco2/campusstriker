@@ -6,8 +6,8 @@ export const IMAGE_ASSETS: Record<MatchImageKey, { src: string; alt: string }> =
     alt: 'Campus Striker cricket turf pitch and timber pavilion at golden hour',
   },
   night_turf_match: {
-    src: '/src/assets/images/night_turf_match_1797256390730.jpg',
-    alt: 'Floodlit turf cricket match with batsman playing a cover drive',
+    src: '/assets/aistudio/4097_d48d0567.webp',
+    alt: 'Competitive cricket match wicket celebration with bowler jumping and umpire signalling out',
   },
   net_practice_session: {
     src: '/src/assets/images/net_practice_session_1797256390134.jpg',

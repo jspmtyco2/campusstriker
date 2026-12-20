@@ -103,12 +103,12 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E3E7E4]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/15">
         <div>
-          <p className="text-xs font-medium text-[#52605A]">
+          <p className="text-xs font-medium text-[#FDBA74]">
             Private Player Ledger · Strictly Owner-Only Access
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#111C18] tracking-tight mt-1">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             My Bookings &amp; Match History
           </h1>
         </div>
@@ -116,7 +116,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('matches')}
-          className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-[#0E5A3B] hover:bg-[#0A462D] rounded-xl transition-colors whitespace-nowrap self-start sm:self-auto"
+          className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl transition-colors whitespace-nowrap self-start sm:self-auto"
         >
           Book Another Match
         </button>
@@ -145,14 +145,14 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
       </div>
 
       {/* Segmented Tabs */}
-      <div className="inline-flex items-center gap-1 p-1 bg-[#ECEFED] rounded-xl">
+      <div className="inline-flex items-center gap-1 p-1 bg-white/10 border border-white/15 rounded-xl">
         <button
           type="button"
           onClick={() => setTab('upcoming')}
           className={`min-h-[40px] px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
             tab === 'upcoming'
               ? 'bg-white text-[#111C18] shadow-xs'
-              : 'text-[#52605A] hover:text-[#111C18]'
+              : 'text-slate-200 hover:text-white'
           }`}
         >
           Upcoming Matches ({upcoming.length})
@@ -163,7 +163,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
           className={`min-h-[40px] px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
             tab === 'history'
               ? 'bg-white text-[#111C18] shadow-xs'
-              : 'text-[#52605A] hover:text-[#111C18]'
+              : 'text-slate-200 hover:text-white'
           }`}
         >
           Booking History ({history.length})

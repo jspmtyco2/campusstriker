@@ -43,12 +43,12 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E3E7E4]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/15">
         <div>
-          <p className="text-xs font-medium text-[#52605A]">
+          <p className="text-xs font-medium text-[#FDBA74]">
             Campus Striker Available Matches · Open Slots Only
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#111C18] tracking-tight mt-1">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             Available Matches &amp; Net Sessions
           </h1>
         </div>
@@ -56,7 +56,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('admin')}
-            className="min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#111C18] hover:bg-[#23352E] rounded-xl transition-colors whitespace-nowrap self-start md:self-auto"
+            className="min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl transition-colors whitespace-nowrap self-start md:self-auto"
           >
             Host New Match (Admin)
           </button>
@@ -65,7 +65,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
 
       {/* Interactive Format Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-[#ECEFED] rounded-xl overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-1 bg-white/10 border border-white/15 rounded-xl overflow-x-auto max-w-full">
           {(['All', ...MATCH_FORMATS] as const).map((fmt) => (
             <button
               key={fmt}
@@ -74,7 +74,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
               className={`min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 formatFilter === fmt
                   ? 'bg-white text-[#111C18] shadow-xs'
-                  : 'text-[#52605A] hover:text-[#111C18]'
+                  : 'text-slate-200 hover:text-white'
               }`}
             >
               {fmt}
@@ -82,7 +82,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
           ))}
         </div>
 
-        <p className="text-xs font-mono text-[#52605A] tabular-nums">
+        <p className="text-xs font-mono text-slate-300 tabular-nums">
           {filteredMatches.length} {filteredMatches.length === 1 ? 'match' : 'matches'} available
         </p>
       </div>

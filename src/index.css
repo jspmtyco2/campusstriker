@@ -10,11 +10,27 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: #081526;
+  }
+
+  body {
+    background-color: #081526;
+    color: #f8fafc;
   }
 
   h1, h2, .font-display {
     font-family: var(--font-display);
   }
+}
+
+.cs-page-bg {
+  background-color: #081526;
+  background-image:
+    radial-gradient(ellipse 85% 50% at 12% 0%, rgba(249, 115, 22, 0.16), transparent 60%),
+    radial-gradient(ellipse 80% 55% at 88% 6%, rgba(37, 99, 235, 0.24), transparent 62%),
+    radial-gradient(ellipse 75% 45% at 50% 100%, rgba(14, 90, 59, 0.18), transparent 64%),
+    linear-gradient(180deg, #0b1c34 0%, #0f2542 46%, #081424 100%);
+  background-attachment: fixed;
 }
 
 .text-balance {

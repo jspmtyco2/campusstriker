@@ -82,9 +82,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[#E3E7E4]">
           <div className="flex items-center gap-3">
             <img
-              src="/assets/aistudio/WhatsApp_Image_2026-12-13_at_20.18.30_e2bc1ced.jpeg"
-              alt="Campus Strikers logo"
-              className="w-10 h-10 rounded-full object-cover border border-[#D4DCD7] shrink-0"
+              src="/assets/aistudio/Campus_Strikers_Cricket_Club_Emblem_ca8c970b.png"
+              alt="Campus Strikers Cricket Club logo"
+              className="w-11 h-11 object-contain shrink-0"
             />
             <div>
               <p className="text-xs font-medium text-[#52605A]">

@@ -428,15 +428,15 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E3E7E4]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/15">
         <div>
-          <p className="text-xs font-medium text-[#52605A]">
+          <p className="text-xs font-medium text-[#FDBA74]">
             Campus Striker Operations · Pune &amp; Rajasthan
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#111C18] tracking-tight mt-1">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             Cricket Services &amp; Match Operations
           </h1>
-          <p className="mt-2 text-sm text-[#52605A] max-w-2xl leading-relaxed">
+          <p className="mt-2 text-sm text-slate-300 max-w-2xl leading-relaxed">
             Click any of our 5 core cricket services below to view every included operation, book
             open slots, or send a direct request without any sign-up, mobile number, or email ID.
             All services and operations are handled by Club Admin.
@@ -446,7 +446,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('matches')}
-          className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-[#0E5A3B] hover:bg-[#0A462D] rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap self-start md:self-auto"
+          className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap self-start md:self-auto"
         >
           View Match Calendar
           <ArrowRight className="w-4 h-4" />
@@ -510,7 +510,15 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
         <div className="lg:col-span-7 space-y-6">
           <div className="bg-white border border-[#E3E7E4] rounded-2xl overflow-hidden">
             <div className="aspect-[16/9] w-full overflow-hidden bg-[#111C18] relative">
-              <ResilientImage imageKey={activeService.imageKey} label={activeService.shortTitle} />
+              <ResilientImage
+                imageKey={activeService.imageKey}
+                label={activeService.shortTitle}
+                className={
+                  activeService.imageKey === 'night_turf_match'
+                    ? 'w-full h-full object-cover object-[50%_58%]'
+                    : 'w-full h-full object-cover'
+                }
+              />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111C18]/90 via-[#111C18]/45 to-transparent p-6 text-white">
                 <p className="text-xs font-medium text-[#8FE3B5]">
                   Service {activeService.indexLabel} · {activeService.regionsSummary}
