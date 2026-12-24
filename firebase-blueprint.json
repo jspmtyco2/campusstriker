@@ -272,7 +272,7 @@
           "type": "string",
           "enum": [
             "Turf Tournament & Matches",
-            "Net Practice (Leather Ball Cricket)",
+            "Book a Nets",
             "Cricket Training",
             "Net Bowler",
             "Organize of All Matches"
@@ -754,7 +754,7 @@
           "type": "string",
           "enum": [
             "Turf Tournament & Matches",
-            "Net Practice (Leather Ball Cricket)",
+            "Book a Nets",
             "Cricket Training",
             "Net Bowler",
             "Organize of All Matches"
@@ -763,9 +763,9 @@
         },
         "location": {
           "type": "string",
-          "minLength": 2,
+          "minLength": 0,
           "maxLength": 80,
-          "description": "Preferred city or ground location."
+          "description": "Optional preferred city or ground location."
         },
         "preferredDate": {
           "type": "string",

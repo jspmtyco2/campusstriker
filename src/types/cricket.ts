@@ -30,7 +30,7 @@ export type MatchImageKey =
 
 export type ServiceType =
   | 'Turf Tournament & Matches'
-  | 'Net Practice (Leather Ball Cricket)'
+  | 'Book a Nets'
   | 'Cricket Training'
   | 'Net Bowler'
   | 'Organize of All Matches';
@@ -245,7 +245,7 @@ export const PREFERRED_CRICKET_FORMATS: PreferredCricketFormat[] = [
 ];
 export const SERVICE_TYPES: ServiceType[] = [
   'Turf Tournament & Matches',
-  'Net Practice (Leather Ball Cricket)',
+  'Book a Nets',
   'Cricket Training',
   'Net Bowler',
   'Organize of All Matches',

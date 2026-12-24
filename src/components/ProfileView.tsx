@@ -203,7 +203,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       if (updated.exists()) {
         setJoinRequest({ id: updated.id, ...(updated.data() as Omit<JoinRequest, 'id'>) });
       }
-      onNotify('Team join request sent to Club Admin for acceptance.');
+      onNotify('Wait for Admin to accept your request.');
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `joinRequests/${activePlayerUid}`);
     } finally {
@@ -334,10 +334,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <Clock className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-[#B45309]">
-                  Status: Pending Admin Approval
+                  Request Sent
                 </p>
                 <h2 className="font-display text-2xl font-bold text-[#111C18] mt-0.5">
-                  Team Join Request Submitted
+                  Wait for Admin to accept your request
                 </h2>
                 <p className="text-xs sm:text-sm text-[#52605A] mt-1">
                   Your request for{' '}
@@ -346,7 +346,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {joinRequest.playerPhone
                     ? ` · Mobile: ${formatIndianPhoneDisplay(joinRequest.playerPhone)}`
                     : ''}{' '}
-                  is waiting for Club Admin review.
+                  has been sent. Please wait for Admin to accept your request.
                 </p>
               </div>
             </div>

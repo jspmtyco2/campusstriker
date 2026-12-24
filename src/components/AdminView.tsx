@@ -673,7 +673,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     : 'text-[#52605A] hover:text-[#111C18]'
                 }`}
               >
-                Service Requests ({pendingServiceRequests.length} pending)
+                Service &amp; Nets ({pendingServiceRequests.length} pending)
               </button>
               <button
                 type="button"
@@ -814,8 +814,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <p className="text-xs text-[#52605A]">Loading service requests...</p>
           ) : serviceRequests.length === 0 ? (
             <p className="text-sm text-[#52605A]">
-              No service requests yet. Players can click Services to request Turf Tournaments,
-              Leather Ball Net Practice, Cricket Training, Net Bowlers, or Match Organization.
+              No service or net booking requests yet. Players can tap Book a Nets or use Services
+              to send a request for your approval.
             </p>
           ) : (
             <div className="divide-y divide-[#E3E7E4]">
@@ -836,9 +836,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </>
                       )}
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-[#0E5A3B]">{req.serviceType}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{req.location}</span>
+                      <span
+                        className={`font-semibold ${
+                          req.serviceType === 'Book a Nets' ? 'text-[#EA580C]' : 'text-[#0E5A3B]'
+                        }`}
+                      >
+                        {req.serviceType}
+                      </span>
+                      {req.location && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{req.location}</span>
+                        </>
+                      )}
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">
                         {formatMatchDate(req.preferredDate)}

@@ -42,6 +42,7 @@ import {
   type ServiceType,
 } from '../types/cricket';
 import { ResilientImage } from './ResilientImage';
+import { BookNetsModal } from './BookNetsModal';
 
 interface ServicesViewProps {
   matches: CricketMatch[];
@@ -50,6 +51,7 @@ interface ServicesViewProps {
   onOpenAuth: (portal: AuthPortal, mode?: 'signin' | 'signup') => void;
   onNavigate: (tab: NavTab) => void;
   onNotify: (msg: string) => void;
+  onRequestCreated?: () => void;
 }
 
 interface ServiceDefinition {
@@ -106,37 +108,37 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
   },
   {
     indexLabel: '02',
-    id: 'Net Practice (Leather Ball Cricket)',
-    shortTitle: 'Net Practice (Leather Ball Cricket)',
-    subtitle: 'Red & White Leather Ball Turf Lanes & Match-Ball Drills',
+    id: 'Book a Nets',
+    shortTitle: 'Book a Nets',
+    subtitle: 'Practice Net Lanes, Turf Slots & Timed Sessions',
     imageKey: 'net_practice_session',
     startingFeeLabel: 'From ₹200 / session',
     overview:
-      'Structured red and white leather ball net practice sessions designed for batters and bowlers preparing for 40-over leather fixtures and weekend tournaments.',
+      'Tap Book a Nets below to reserve red leather, white leather, tennis ball, or astro turf net lanes. Your request goes straight to Club Admin and you get a notification the moment it is accepted.',
     operations: [
       {
         title: 'Dedicated Turf & Astro Practice Lanes',
         detail:
-          'Full 22-yard run-up lanes for pace and spin bowlers alongside batters in full protective leather-ball gear.',
+          'Full 22-yard run-up lanes for pace and spin bowlers alongside batters in full protective gear.',
       },
       {
-        title: 'Red & White Leather Match Balls',
+        title: 'Red Leather, White Leather & Tennis Nets',
         detail:
-          'Fresh and semi-new four-piece leather balls provided for new-ball swing and old-ball death bowling drills.',
+          'Choose your ball type and lane style for match-day preparation or casual group sessions.',
       },
       {
-        title: 'Powerplay & Death-Over Scenarios',
+        title: 'Flexible Morning & Floodlit Time Slots',
         detail:
-          'Rotate through timed batting slots against varied bowling attacks instead of unstructured net turns.',
+          'Pick 1-hour or 2-hour practice windows from 6:00 AM morning sessions to 10:00 PM floodlit slots.',
       },
       {
-        title: 'Morning & Evening Practice Batches',
+        title: 'Direct Admin Approval & Notification',
         detail:
-          'Book individual weekend net sessions directly online or request custom squad lane reservations.',
+          'Send your net booking directly to Club Admin — you receive a notification as soon as Admin accepts.',
       },
     ],
     placeholderNote:
-      'e.g. Need 2-hour Saturday morning leather ball net lane for 4 batters.',
+      'e.g. Need 2-hour morning leather ball net lane for 4 batters.',
     matchFormats: ['Net Practice', '40-Over Leather'],
   },
   {
@@ -250,12 +252,14 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
   onSelectBookMatch,
   onNavigate,
   onNotify,
+  onRequestCreated,
 }) => {
   const { user, isVerified, profile } = useAuth();
 
   const [selectedServiceId, setSelectedServiceId] = useState<ServiceType>(
     'Turf Tournament & Matches'
   );
+  const [bookNetsOpen, setBookNetsOpen] = useState(false);
   const [playerNameInput, setPlayerNameInput] = useState(
     () => profile?.displayName || getGuestProfile().displayName || ''
   );
@@ -404,7 +408,8 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
 
       setDetails('');
       await loadMyServiceRequests();
-      onNotify(`Submitted ${activeService.shortTitle} request! Club Admin will review it shortly.`);
+      onRequestCreated?.();
+      onNotify(`Request submitted! Wait for Admin to accept your request.`);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `serviceRequests/${requestId}`);
     } finally {
@@ -456,6 +461,34 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
         {/* Left Column: Clickable 5 Services Selector */}
         <div className="lg:col-span-5 space-y-3" role="tablist" aria-label="Cricket Services">
           {SERVICES_CATALOG.map((service) => {
+            if (service.id === 'Book a Nets') {
+              return (
+                <button
+                  key={service.id}
+                  type="button"
+                  onClick={() => setBookNetsOpen(true)}
+                  className="w-full text-left rounded-2xl bg-[#F97316] hover:bg-[#EA580C] text-white p-5 transition-colors flex items-start justify-between gap-4 shadow-md"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-x-2 text-xs text-white/85">
+                      <span className="font-mono font-semibold tabular-nums">
+                        Service {service.indexLabel}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">{service.startingFeeLabel}</span>
+                    </div>
+                    <h2 className="font-display text-2xl font-bold tracking-tight leading-tight">
+                      {service.indexLabel}. {service.shortTitle}
+                    </h2>
+                    <p className="text-xs leading-relaxed text-white/90">
+                      {service.subtitle}
+                    </p>
+                  </div>
+                  <ArrowRight className="w-5 h-5 shrink-0 mt-1 text-white" />
+                </button>
+              );
+            }
+
             const selected = service.id === activeService.id;
             return (
               <button
@@ -529,6 +562,17 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
 
             <div className="p-6 sm:p-8 space-y-6">
               <p className="text-sm text-[#32403A] leading-relaxed">{activeService.overview}</p>
+
+              {activeService.id === 'Book a Nets' && (
+                <button
+                  type="button"
+                  onClick={() => setBookNetsOpen(true)}
+                  className="w-full min-h-[48px] px-5 py-3 text-sm font-semibold text-white bg-[#F97316] hover:bg-[#EA580C] rounded-xl transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  Book a Nets Now
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
 
               {/* Operations List */}
               <div className="pt-5 border-t border-[#E3E7E4] space-y-4">
@@ -791,8 +835,12 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
                               </span>
                             </>
                           )}
-                          <span aria-hidden="true">·</span>
-                          <span>{req.location}</span>
+                          {req.location && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{req.location}</span>
+                            </>
+                          )}
                           <span aria-hidden="true">·</span>
                           <span className="font-mono tabular-nums">
                             {formatMatchDate(req.preferredDate)}
@@ -813,7 +861,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
                             ? `Accepted by ${req.reviewedBy || 'Club Admin'}`
                             : req.status === 'rejected'
                               ? `Declined by ${req.reviewedBy || 'Club Admin'}`
-                              : 'Pending Admin Approval'}
+                              : 'Wait for Admin to accept your request'}
                         </p>
                       </div>
 
@@ -835,6 +883,16 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
             </section>
         </div>
       </div>
+
+      <BookNetsModal
+        open={bookNetsOpen}
+        onClose={() => setBookNetsOpen(false)}
+        onRequestCreated={async () => {
+          await loadMyServiceRequests();
+          onRequestCreated?.();
+        }}
+        onNotify={onNotify}
+      />
     </div>
   );
 };

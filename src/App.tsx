@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, Home, Layers, ShieldCheck, Ticket, User } from 'lucide-react';
+import { Bell, Calendar, CheckCircle2, Home, Layers, ShieldCheck, Ticket, User, X } from 'lucide-react';
 import {
   collection,
   doc,
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   where,
   writeBatch,
@@ -22,11 +23,37 @@ import { ServicesView } from './components/ServicesView';
 import { AuthProvider, useAuth, type AuthPortal } from './contexts/AuthContext';
 import { trackSectionExplore, trackSiteVisit } from './lib/analytics';
 import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from './lib/firebase';
-import { getLocalBookings, replaceLocalBookings } from './lib/guestPlayer';
+import {
+  getLocalBookings,
+  getLocalServiceRequestIds,
+  replaceLocalBookings,
+} from './lib/guestPlayer';
 import { LEGACY_STARTER_MATCH_IDS } from './lib/starterData';
-import type { CricketMatch, MatchBooking, NavTab } from './types/cricket';
+import type { CricketMatch, MatchBooking, NavTab, ServiceRequest } from './types/cricket';
 
 const CLUB_LOGO_URL = '/assets/aistudio/Campus_Strikers_Cricket_Club_Emblem_ca8c970b.png';
+const SEEN_ACCEPTED_KEY = 'cs_seen_accepted_service_ids_v1';
+
+function getSeenAcceptedIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(SEEN_ACCEPTED_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function markAcceptedIdSeen(id: string): void {
+  try {
+    const set = getSeenAcceptedIds();
+    set.add(id);
+    window.localStorage.setItem(SEEN_ACCEPTED_KEY, JSON.stringify(Array.from(set).slice(-60)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function CampusStrikerShell() {
   const { user, authReady, isVerified, isAdmin, activePortal, logout } = useAuth();
@@ -44,6 +71,8 @@ function CampusStrikerShell() {
 
   const [bookingMatch, setBookingMatch] = useState<CricketMatch | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [serviceWatchVersion, setServiceWatchVersion] = useState(0);
+  const [acceptedAlerts, setAcceptedAlerts] = useState<ServiceRequest[]>([]);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -134,6 +163,69 @@ function CampusStrikerShell() {
     if (!authReady || isAdmin) return;
     void trackSiteVisit(false);
   }, [authReady, isAdmin]);
+
+  // Real-time listener: ONLY notifies player when Admin ACCEPTS their Book a Nets / service request
+  useEffect(() => {
+    if (!authReady || isAdmin) return;
+
+    const handleAcceptedDoc = (req: ServiceRequest) => {
+      if (req.status !== 'accepted') return;
+      if (getSeenAcceptedIds().has(req.id)) return;
+      setAcceptedAlerts((prev) => (prev.some((x) => x.id === req.id) ? prev : [req, ...prev]));
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`Campus Striker: ${req.serviceType} Accepted!`, {
+            body: `Your request for ${req.preferredDate}${req.location ? ` at ${req.location}` : ''} was accepted by ${req.reviewedBy || FOUNDER_NAME}.`,
+          });
+        } catch {
+          // ignore browser notification failures
+        }
+      }
+    };
+
+    const unsubs: (() => void)[] = [];
+    if (user && isVerified) {
+      const q = query(collection(db, 'serviceRequests'), where('uid', '==', user.uid), limit(25));
+      unsubs.push(
+        onSnapshot(
+          q,
+          (snap) => {
+            snap.docs.forEach((d) => {
+              handleAcceptedDoc({ id: d.id, ...(d.data() as Omit<ServiceRequest, 'id'>) });
+            });
+          },
+          () => {
+            // ignore transient snapshot permission/network hiccups
+          }
+        )
+      );
+    } else {
+      const ids = getLocalServiceRequestIds().slice(0, 15);
+      for (const id of ids) {
+        unsubs.push(
+          onSnapshot(
+            doc(db, 'serviceRequests', id),
+            (snap) => {
+              if (!snap.exists()) return;
+              handleAcceptedDoc({ id: snap.id, ...(snap.data() as Omit<ServiceRequest, 'id'>) });
+            },
+            () => {
+              // ignore deleted/missing guest requests
+            }
+          )
+        );
+      }
+    }
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authReady, isAdmin, user, isVerified, serviceWatchVersion]);
+
+  const dismissAcceptedAlert = (id: string) => {
+    markAcceptedIdSeen(id);
+    setAcceptedAlerts((prev) => prev.filter((item) => item.id !== id));
+  };
 
   // Automatically remove any pre-seeded starter matches from Firestore once Admin signs in
   useEffect(() => {
@@ -353,6 +445,7 @@ function CampusStrikerShell() {
             onOpenAuth={handleOpenAuth}
             onNavigate={handleNavigate}
             onNotify={notify}
+            onRequestCreated={() => setServiceWatchVersion((v) => v + 1)}
           />
         )}
 
@@ -493,6 +586,68 @@ function CampusStrikerShell() {
           notify('Match slot booked! Confirmation receipt saved to My Bookings.');
         }}
       />
+
+      {/* Acceptance-Only Notification Banner (Shown strictly when Admin accepts) */}
+      {acceptedAlerts.length > 0 && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="fixed top-16 md:top-20 right-4 left-4 sm:left-auto sm:w-full sm:max-w-sm z-50 space-y-2"
+        >
+          {acceptedAlerts.slice(0, 2).map((alert) => (
+            <div
+              key={alert.id}
+              className="bg-[#0E5A3B] text-white border border-[#8FE3B5]/40 rounded-2xl p-4 shadow-2xl space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <CheckCircle2 className="w-5 h-5 text-[#8FE3B5] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8FE3B5] inline-flex items-center gap-1">
+                      <Bell className="w-3 h-3" />
+                      Booking Accepted!
+                    </p>
+                    <p className="text-sm font-bold leading-snug mt-0.5">
+                      Your {alert.serviceType} request is confirmed
+                    </p>
+                    <p className="text-xs text-white/85 mt-0.5 leading-relaxed">
+                      Accepted by {alert.reviewedBy || FOUNDER_NAME} · {alert.preferredDate}
+                      {alert.location ? ` · ${alert.location}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissAcceptedAlert(alert.id)}
+                  aria-label="Dismiss acceptance notification"
+                  className="p-1 text-white/75 hover:text-white rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissAcceptedAlert(alert.id);
+                    handleNavigate('services');
+                  }}
+                  className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-[#0E5A3B] bg-white hover:bg-[#F1F4F2] rounded-lg transition-colors"
+                >
+                  View Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => dismissAcceptedAlert(alert.id)}
+                  className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-white/85 hover:text-white rounded-lg transition-colors"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Quiet Toast Notification */}
       {toast && (

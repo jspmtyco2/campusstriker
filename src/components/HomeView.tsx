@@ -438,8 +438,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {FOUNDER_NAME}
                 </h3>
                 <p className="text-sm text-[#52605A] mt-3 leading-relaxed">
-                  Community-led cricket club organizing turf tournaments, leather ball net
-                  practice, cricket training, net bowlers, and full match fixtures.
+                  Community-led cricket club organizing turf tournaments, net bookings, cricket
+                  training, net bowlers, and full match fixtures.
                 </p>
               </div>
             </div>
@@ -452,8 +452,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     Explore all Campus Striker cricket services
                   </p>
                   <p className="text-xs text-[#52605A] mt-0.5">
-                    Click to view Turf Tournaments, Leather Ball Net Practice, Cricket Training, Net
-                    Bowlers &amp; Match Organization.
+                    Click to view Turf Tournaments, Book a Nets, Cricket Training, Net Bowlers
+                    &amp; Match Organization.
                   </p>
                 </div>
               </div>
