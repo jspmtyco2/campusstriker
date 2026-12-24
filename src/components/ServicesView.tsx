@@ -34,12 +34,10 @@ import {
 } from '../lib/validation';
 import {
   BLUEPRINT_LIMITS,
-  PREFERRED_LOCATIONS,
   type CricketMatch,
   type MatchBooking,
   type MatchImageKey,
   type NavTab,
-  type PreferredLocation,
   type ServiceRequest,
   type ServiceType,
 } from '../types/cricket';
@@ -60,7 +58,6 @@ interface ServiceDefinition {
   shortTitle: string;
   subtitle: string;
   imageKey: MatchImageKey;
-  regionsSummary: string;
   startingFeeLabel: string;
   overview: string;
   operations: {
@@ -78,7 +75,6 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     shortTitle: 'Turf Tournament & Matches',
     subtitle: 'Floodlit T20, Box Cricket & Knockout Turf Leagues',
     imageKey: 'night_turf_match',
-    regionsSummary: 'Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)',
     startingFeeLabel: 'From ₹250 / slot',
     overview:
       'Step onto high-grade floodlit turf arenas for structured T20 clashes, weekend box-cricket knockouts, and full team tournaments with transparent slot booking and live receipts.',
@@ -105,7 +101,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
       },
     ],
     placeholderNote:
-      'e.g. Looking to register an 11-player corporate/campus team for Sunday floodlit turf tournament in Hadapsar.',
+      'e.g. Looking to register an 11-player corporate/campus team for Sunday floodlit turf tournament.',
     matchFormats: ['T20 Match', 'Turf Box Cricket'],
   },
   {
@@ -114,7 +110,6 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     shortTitle: 'Net Practice (Leather Ball Cricket)',
     subtitle: 'Red & White Leather Ball Turf Lanes & Match-Ball Drills',
     imageKey: 'net_practice_session',
-    regionsSummary: 'Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)',
     startingFeeLabel: 'From ₹200 / session',
     overview:
       'Structured red and white leather ball net practice sessions designed for batters and bowlers preparing for 40-over leather fixtures and weekend tournaments.',
@@ -141,7 +136,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
       },
     ],
     placeholderNote:
-      'e.g. Need 2-hour Saturday morning leather ball net lane for 4 batters in Katraj.',
+      'e.g. Need 2-hour Saturday morning leather ball net lane for 4 batters.',
     matchFormats: ['Net Practice', '40-Over Leather'],
   },
   {
@@ -150,7 +145,6 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     shortTitle: 'Cricket Training',
     subtitle: 'Technical Batting, Bowling, Fielding & Match Fitness Coaching',
     imageKey: 'hero_cricket_turf',
-    regionsSummary: 'Pune & Rajasthan Coaching Centers',
     startingFeeLabel: 'Custom batch plans',
     overview:
       'Focused skill development for aspiring campus and club cricketers—covering stance, footwork, seam presentation, spin drift, ground fielding reflexes, and match temperament.',
@@ -177,7 +171,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
       },
     ],
     placeholderNote:
-      'e.g. Weekend evening batting and pace bowling training batch for beginner/club regular player in Jaipur.',
+      'e.g. Weekend evening batting and pace bowling training batch for beginner/club regular player.',
   },
   {
     indexLabel: '04',
@@ -185,7 +179,6 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     shortTitle: 'Net Bowler',
     subtitle: 'Hire Verified Pace & Spin Net Bowlers or Join as a Bowler',
     imageKey: 'net_practice_session',
-    regionsSummary: 'Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)',
     startingFeeLabel: 'Per-session / spell',
     overview:
       'Book experienced leather-ball and turf net bowlers for personal batting practice, academy sessions, or team camps—or apply to bowl spells as an active Campus Striker net bowler.',
@@ -208,11 +201,11 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
       {
         title: 'Join as a Campus Striker Net Bowler',
         detail:
-          'Skilled bowlers in Pune or Rajasthan can apply through this service to get assigned active net sessions.',
+          'Skilled bowlers can apply through this service to get assigned active net sessions.',
       },
     ],
     placeholderNote:
-      'e.g. Need 2 leather-ball pace net bowlers + 1 leg-spinner for 7 AM batting practice in Pune Hadapsar.',
+      'e.g. Need 2 leather-ball pace net bowlers + 1 leg-spinner for 7 AM batting practice.',
   },
   {
     indexLabel: '05',
@@ -220,7 +213,6 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     shortTitle: 'Organize of All Matches',
     subtitle: 'End-to-End Leather Ball, Tennis Ball & Turf Match Organization',
     imageKey: 'team_huddle_pavilion',
-    regionsSummary: 'Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)',
     startingFeeLabel: 'Custom match package',
     overview:
       'Want us to organize a complete cricket match, corporate tournament, or college series? Campus Striker manages grounds, equipment, match officials, team scheduling, and player fee collection.',
@@ -233,7 +225,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
       {
         title: 'Ground, Pitch & Floodlight Booking',
         detail:
-          'We lock vetted turf arenas and full-sized grounds across Hadapsar, Katraj, Pali, Jaipur, and Udaipur.',
+          'We lock vetted turf arenas and full-sized grounds for your scheduled match date.',
       },
       {
         title: 'Umpires, Balls, Stumps & Match Logistics',
@@ -247,7 +239,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
       },
     ],
     placeholderNote:
-      'e.g. Organize a 4-team Tennis Ball / Leather Ball weekend cup in Udaipur with umpires and balls.',
+      'e.g. Organize a 4-team Tennis Ball / Leather Ball weekend cup with umpires and balls.',
     matchFormats: ['40-Over Leather', 'T20 Match', 'Turf Box Cricket'],
   },
 ];
@@ -270,7 +262,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
   const [phoneInput, setPhoneInput] = useState(() =>
     (getGuestProfile().phone || '').replace(/^\+91/, '')
   );
-  const [location, setLocation] = useState<PreferredLocation>('Pune - Hadapsar');
+  const [location, setLocation] = useState('');
   const [preferredDate, setPreferredDate] = useState(futureIsoDate(5));
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -369,6 +361,12 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
       return;
     }
 
+    const safeLocation = clampString(location, BLUEPRINT_LIMITS.location.max);
+    if (safeLocation.length < BLUEPRINT_LIMITS.location.min) {
+      setFormError('Please enter your city or ground location (at least 2 characters).');
+      return;
+    }
+
     const safeDetails = clampString(details, BLUEPRINT_LIMITS.serviceDetails.max);
     if (safeDetails.length < BLUEPRINT_LIMITS.serviceDetails.min) {
       setFormError('Please enter at least 5 characters describing your requirement or timing.');
@@ -391,7 +389,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
         playerName,
         playerPhone: normalizedPhone,
         serviceType: activeService.id,
-        location,
+        location: safeLocation,
         preferredDate,
         details: safeDetails,
         status: 'pending',
@@ -431,7 +429,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/15">
         <div>
           <p className="text-xs font-medium text-[#FDBA74]">
-            Campus Striker Operations · Pune &amp; Rajasthan
+            Campus Striker Operations
           </p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             Cricket Services &amp; Match Operations
@@ -521,7 +519,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111C18]/90 via-[#111C18]/45 to-transparent p-6 text-white">
                 <p className="text-xs font-medium text-[#8FE3B5]">
-                  Service {activeService.indexLabel} · {activeService.regionsSummary}
+                  Service {activeService.indexLabel} · Campus Striker
                 </p>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-1">
                   {activeService.shortTitle}
@@ -691,19 +689,18 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-[#52605A] mb-1">
-                      Preferred Location
+                      Preferred Location / City
                     </label>
-                    <select
+                    <input
+                      type="text"
+                      required
+                      minLength={BLUEPRINT_LIMITS.location.min}
+                      maxLength={BLUEPRINT_LIMITS.location.max}
                       value={location}
-                      onChange={(e) => setLocation(e.target.value as PreferredLocation)}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="Enter city or ground"
                       className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D4DCD7] rounded-xl focus:outline-none focus:border-[#0E5A3B]"
-                    >
-                      {PREFERRED_LOCATIONS.map((loc) => (
-                        <option key={loc} value={loc}>
-                          {loc}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#52605A] mb-1">

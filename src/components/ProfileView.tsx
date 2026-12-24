@@ -20,15 +20,14 @@ import {
   EXPERIENCE_LEVELS,
   PLAYING_ROLES,
   PREFERRED_CRICKET_FORMATS,
-  PREFERRED_LOCATIONS,
   type BattingStyle,
   type ExperienceLevel,
   type JoinRequest,
   type NavTab,
   type PlayingRole,
   type PreferredCricketFormat,
-  type PreferredLocation,
 } from '../types/cricket';
+import { IndiaLocationPicker } from './IndiaLocationPicker';
 
 interface ProfileViewProps {
   bookingsCount: number;
@@ -67,6 +66,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     () => profile?.experienceLevel || initialGuest.experienceLevel
   );
   const [bio, setBio] = useState(() => profile?.bio || initialGuest.bio || '');
+  const [playerState, setPlayerState] = useState(
+    () => profile?.state || initialGuest.state || ''
+  );
+  const [playerDistrict, setPlayerDistrict] = useState(
+    () => profile?.district || initialGuest.district || ''
+  );
+  const [playerCityVillage, setPlayerCityVillage] = useState(
+    () => profile?.cityVillage || initialGuest.cityVillage || ''
+  );
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Team Join Request state
@@ -75,7 +83,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [reqPhoneInput, setReqPhoneInput] = useState(() =>
     (initialGuest.phone || '').replace(/^\+91/, '')
   );
-  const [reqLocation, setReqLocation] = useState<PreferredLocation>('Pune - Hadapsar');
+  const [reqLocation, setReqLocation] = useState(() =>
+    [initialGuest.cityVillage, initialGuest.district, initialGuest.state]
+      .filter(Boolean)
+      .join(', ')
+  );
   const [reqFormat, setReqFormat] = useState<PreferredCricketFormat>('All Formats');
   const [reqNote, setReqNote] = useState('');
   const [submittingJoin, setSubmittingJoin] = useState(false);
@@ -90,6 +102,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setJerseyNumber(String(profile.jerseyNumber));
       setExperienceLevel(profile.experienceLevel);
       setBio(profile.bio);
+      if (profile.state !== undefined) setPlayerState(profile.state);
+      if (profile.district !== undefined) setPlayerDistrict(profile.district);
+      if (profile.cityVillage !== undefined) setPlayerCityVillage(profile.cityVillage);
     }
   }, [profile]);
 
@@ -141,6 +156,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       return;
     }
 
+    const safeLocation = clampString(reqLocation, BLUEPRINT_LIMITS.location.max);
+    if (safeLocation.length < BLUEPRINT_LIMITS.location.min) {
+      setJoinError('Please enter your city or ground location (at least 2 characters).');
+      return;
+    }
+
     setSubmittingJoin(true);
     const ref = doc(db, 'joinRequests', activePlayerUid);
     const safeName = sanitizeDisplayName(
@@ -156,7 +177,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           playerName: safeName,
           playerPhone: normalizedPhone,
           playingRole,
-          preferredLocation: reqLocation,
+          preferredLocation: safeLocation,
           preferredFormat: reqFormat,
           note: safeNote,
           status: 'pending',
@@ -169,7 +190,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           playerName: safeName,
           playerPhone: normalizedPhone,
           playingRole,
-          preferredLocation: reqLocation,
+          preferredLocation: safeLocation,
           preferredFormat: reqFormat,
           note: safeNote,
           status: 'pending',
@@ -195,6 +216,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setSavingProfile(true);
     try {
       const safeName = sanitizeDisplayName(displayName, 'Campus Player');
+      const safeState = clampString(playerState, BLUEPRINT_LIMITS.locationPart.max);
+      const safeDistrict = clampString(playerDistrict, BLUEPRINT_LIMITS.locationPart.max);
+      const safeCityVillage = clampString(playerCityVillage, BLUEPRINT_LIMITS.locationPart.max);
+
       saveGuestProfile({
         displayName: safeName,
         playingRole,
@@ -203,7 +228,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         jerseyNumber: Math.max(0, Math.min(99, Number(jerseyNumber) || 0)),
         experienceLevel,
         bio,
+        state: safeState,
+        district: safeDistrict,
+        cityVillage: safeCityVillage,
       });
+
+      const combinedLocation = [safeCityVillage, safeDistrict, safeState].filter(Boolean).join(', ');
+      if (combinedLocation && !reqLocation.trim()) {
+        setReqLocation(combinedLocation);
+      }
 
       if (user && isVerified && profile) {
         await savePlayerProfile({
@@ -214,14 +247,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           jerseyNumber: Number(jerseyNumber) || 0,
           experienceLevel,
           bio,
+          state: safeState,
+          district: safeDistrict,
+          cityVillage: safeCityVillage,
           isPublic: true,
         });
       }
-      onNotify('Cricket profile saved! Your name will auto-fill during bookings & service requests.');
+      onNotify('Cricket profile saved! Your details will auto-fill during bookings & requests.');
     } finally {
       setSavingProfile(false);
     }
   };
+
+  const savedLocationSummary = [playerCityVillage, playerDistrict, playerState]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
@@ -236,6 +276,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-white tracking-tight mt-1">
             {displayName.trim() || profile?.displayName || 'Player Profile'}
           </h1>
+          {savedLocationSummary && (
+            <p className="text-xs text-slate-300 mt-1">{savedLocationSummary}</p>
+          )}
         </div>
 
         {isAdmin && (
@@ -368,19 +411,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#52605A] mb-1">
-                    Preferred Location
+                    Preferred Location / City
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    required
+                    minLength={BLUEPRINT_LIMITS.location.min}
+                    maxLength={BLUEPRINT_LIMITS.location.max}
                     value={reqLocation}
-                    onChange={(e) => setReqLocation(e.target.value as PreferredLocation)}
+                    onChange={(e) => setReqLocation(e.target.value)}
+                    placeholder="Enter your city or ground"
                     className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D4DCD7] rounded-xl focus:outline-none focus:border-[#0E5A3B]"
-                  >
-                    {PREFERRED_LOCATIONS.map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#52605A] mb-1">
@@ -409,7 +451,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   maxLength={300}
                   value={reqNote}
                   onChange={(e) => setReqNote(e.target.value)}
-                  placeholder="e.g. Right-arm pace bowler available weekends in Hadapsar"
+                  placeholder="e.g. Right-arm pace bowler available weekends"
                   className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D4DCD7] rounded-xl focus:outline-none focus:border-[#0E5A3B]"
                 />
               </div>
@@ -535,6 +577,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             />
           </div>
         </div>
+
+        <IndiaLocationPicker
+          value={{
+            state: playerState,
+            district: playerDistrict,
+            cityVillage: playerCityVillage,
+          }}
+          onChange={(next) => {
+            setPlayerState(next.state);
+            setPlayerDistrict(next.district);
+            setPlayerCityVillage(next.cityVillage);
+          }}
+        />
 
         <div>
           <label className="block text-xs font-medium text-[#52605A] mb-1">

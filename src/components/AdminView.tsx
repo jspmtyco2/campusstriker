@@ -40,6 +40,7 @@ import {
   type ServiceRequest,
   type ServiceType,
 } from '../types/cricket';
+import { ShareQrCard } from './ShareQrCard';
 
 interface AdminViewProps {
   matches: CricketMatch[];
@@ -81,7 +82,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [overs, setOvers] = useState<number>(20);
   const [format, setFormat] = useState<MatchFormat>('T20 Match');
   const [ballType, setBallType] = useState<BallType>('White Leather');
-  const [venue, setVenue] = useState('Pune · Hadapsar Striker Turf Arena');
+  const [venue, setVenue] = useState('');
   const [matchDate, setMatchDate] = useState(futureIsoDate(7));
   const [startTime, setStartTime] = useState('6:30 PM');
   const [feeAmount, setFeeAmount] = useState('350');
@@ -637,6 +638,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
         </div>
       </section>
 
+      {/* Share Website QR Poster (WhatsApp & Instagram) */}
+      <ShareQrCard compact onNotify={onNotify} />
+
       {/* Player Requests Approval Center (Top Priority Admin Queue) */}
       <section className="bg-white border border-[#E3E7E4] rounded-2xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E3E7E4]">
@@ -894,7 +898,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         ) : joinRequests.length === 0 ? (
           <p className="text-sm text-[#52605A]">
             No squad join requests yet. Players can submit a request from their Profile page to
-            join Campus Striker in Pune or Rajasthan.
+            join Campus Striker.
           </p>
         ) : (
           <div className="divide-y divide-[#E3E7E4]">
@@ -994,7 +998,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               maxLength={100}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Hadapsar Sunday Turf Clash"
+              placeholder="e.g. Sunday Turf Clash"
               className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D4DCD7] rounded-xl focus:outline-none focus:border-[#0E5A3B]"
             />
           </div>
@@ -1111,6 +1115,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               maxLength={120}
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
+              placeholder="Enter venue or ground name"
               className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D4DCD7] rounded-xl"
             />
           </div>

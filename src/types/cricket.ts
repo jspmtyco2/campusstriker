@@ -16,12 +16,6 @@ export type PaymentMethod =
 export type PaymentStatus = 'pending' | 'paid' | 'refunded';
 export type BookingStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed';
 export type JoinRequestStatus = 'pending' | 'accepted' | 'rejected';
-export type PreferredLocation =
-  | 'Pune - Hadapsar'
-  | 'Pune - Katraj'
-  | 'Rajasthan - Pali'
-  | 'Rajasthan - Jaipur'
-  | 'Rajasthan - Udaipur';
 export type PreferredCricketFormat =
   | 'Leather Ball Cricket'
   | 'Tennis Ball Cricket'
@@ -53,6 +47,9 @@ export interface PlayerProfile {
   jerseyNumber: number;
   experienceLevel: ExperienceLevel;
   bio: string;
+  state?: string;
+  district?: string;
+  cityVillage?: string;
   matchesPlayed: number;
   isPublic: boolean;
   createdAt?: Timestamp;
@@ -124,7 +121,7 @@ export interface JoinRequest {
   playerName: string;
   playerPhone?: string;
   playingRole: PlayingRole;
-  preferredLocation: PreferredLocation;
+  preferredLocation: string;
   preferredFormat: PreferredCricketFormat;
   note: string;
   status: JoinRequestStatus;
@@ -181,7 +178,7 @@ export interface ServiceRequest {
   playerName: string;
   playerPhone?: string;
   serviceType: ServiceType;
-  location: PreferredLocation;
+  location: string;
   preferredDate: string;
   details: string;
   status: JoinRequestStatus;
@@ -211,6 +208,8 @@ export const BLUEPRINT_LIMITS = {
   captainName: { min: 2, max: 60 },
   matchDescription: { max: 500 },
   joinNote: { max: 300 },
+  location: { min: 2, max: 80 },
+  locationPart: { max: 80 },
   serviceDetails: { min: 5, max: 400 },
   postTitle: { min: 3, max: 120 },
   postBody: { min: 5, max: 1500 },
@@ -237,13 +236,6 @@ export const POST_CATEGORIES: PostCategory[] = [
   'Match Chatter',
   'Training & Nets',
   'Gear & Kit',
-];
-export const PREFERRED_LOCATIONS: PreferredLocation[] = [
-  'Pune - Hadapsar',
-  'Pune - Katraj',
-  'Rajasthan - Pali',
-  'Rajasthan - Jaipur',
-  'Rajasthan - Udaipur',
 ];
 export const PREFERRED_CRICKET_FORMATS: PreferredCricketFormat[] = [
   'Leather Ball Cricket',

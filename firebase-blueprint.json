@@ -75,6 +75,24 @@
           "maxLength": 240,
           "description": "Short player introduction."
         },
+        "state": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional Indian State or Union Territory."
+        },
+        "district": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional Indian district."
+        },
+        "cityVillage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional city, town, or village."
+        },
         "matchesPlayed": {
           "type": "number",
           "description": "Count of club matches played."
@@ -474,14 +492,9 @@
         },
         "preferredLocation": {
           "type": "string",
-          "enum": [
-            "Pune - Hadapsar",
-            "Pune - Katraj",
-            "Rajasthan - Pali",
-            "Rajasthan - Jaipur",
-            "Rajasthan - Udaipur"
-          ],
-          "description": "Preferred Campus Striker location."
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Preferred city or ground location."
         },
         "preferredFormat": {
           "type": "string",
@@ -750,14 +763,9 @@
         },
         "location": {
           "type": "string",
-          "enum": [
-            "Pune - Hadapsar",
-            "Pune - Katraj",
-            "Rajasthan - Pali",
-            "Rajasthan - Jaipur",
-            "Rajasthan - Udaipur"
-          ],
-          "description": "Preferred ground location."
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Preferred city or ground location."
         },
         "preferredDate": {
           "type": "string",

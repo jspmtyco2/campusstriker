@@ -2,10 +2,10 @@ import React from 'react';
 import { ArrowRight, Calendar, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { useAuth, type AuthPortal } from '../contexts/AuthContext';
 import { FOUNDER_NAME } from '../lib/firebase';
-import { CLUB_LOCATIONS } from '../lib/starterData';
 import { formatCurrency, formatMatchDate } from '../lib/validation';
 import type { CricketMatch, MatchBooking, NavTab } from '../types/cricket';
 import { ResilientImage } from './ResilientImage';
+import { ShareQrCard } from './ShareQrCard';
 
 interface HomeViewProps {
   matches: CricketMatch[];
@@ -14,6 +14,7 @@ interface HomeViewProps {
   onNavigate: (tab: NavTab) => void;
   onSelectBookMatch: (match: CricketMatch) => void;
   onOpenAuth: (portal: AuthPortal, mode?: 'signin' | 'signup') => void;
+  onNotify?: (msg: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -22,6 +23,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   userBookingsByMatch,
   onNavigate,
   onSelectBookMatch,
+  onNotify,
 }) => {
   const { isAdmin } = useAuth();
   const availableMatches = matches.filter((m) => m.status === 'open' && m.slotsFilled < m.maxSlots);
@@ -39,7 +41,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="lg:col-span-6 bg-white border border-[#E3E7E4] rounded-2xl p-6 sm:p-10 flex flex-col justify-between">
             <div>
               <p className="text-xs sm:text-sm font-medium text-[#52605A]">
-                Campus Striker Cricket Community · Pune &amp; Rajasthan
+                Campus Striker Cricket Community
               </p>
               <h1
                 className="font-display font-bold text-[#111C18] tracking-tight leading-[1.04] mt-4 text-balance"
@@ -104,12 +106,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <p className="font-display text-2xl sm:text-3xl font-bold tracking-tight mt-1">
                 {featuredMatches[0]
                   ? `Next Fixture: ${featuredMatches[0].title}`
-                  : 'Play Community Matches in Pune & Rajasthan'}
+                  : 'Play Community Matches with Campus Striker'}
               </p>
               <p className="text-xs sm:text-sm text-white/85 mt-1 font-mono tabular-nums">
                 {featuredMatches[0]
                   ? `${formatMatchDate(featuredMatches[0].matchDate)} · ${featuredMatches[0].startTime} · ${formatCurrency(featuredMatches[0].feeAmount)} match fee`
-                  : 'Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)'}
+                  : 'Leather Ball · Tennis Ball · Turf Cricket'}
               </p>
             </div>
           </div>
@@ -132,11 +134,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <p className="text-xs text-[#52605A] mt-1">Available across open matches</p>
           </div>
           <div className="bg-white border border-[#E3E7E4] rounded-xl p-5">
-            <p className="text-xs font-medium text-[#52605A]">Active Regions</p>
+            <p className="text-xs font-medium text-[#52605A]">Formats</p>
             <p className="font-display text-2xl font-bold text-[#111C18] tracking-tight mt-1">
-              Pune &amp; Rajasthan
+              All Formats
             </p>
-            <p className="text-xs text-[#52605A] mt-1">Hadapsar, Katraj, Pali, Jaipur, Udaipur</p>
+            <p className="text-xs text-[#52605A] mt-1">Leather Ball, Tennis Ball &amp; Turf</p>
           </div>
           <div className="bg-white border border-[#E3E7E4] rounded-xl p-5">
             <p className="text-xs font-medium text-[#52605A]">Player Access</p>
@@ -360,7 +362,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="mt-5 pt-4 border-t border-[#E3E7E4] flex items-center justify-between text-xs text-[#52605A]">
                 <span>Open for batters, bowlers, all-rounders &amp; keepers</span>
                 <span className="font-mono font-semibold text-[#111C18] tabular-nums">
-                  Pune &amp; Rajasthan
+                  All Formats
                 </span>
               </div>
             </div>
@@ -435,26 +437,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <h3 className="font-display text-3xl sm:text-4xl font-bold text-[#111C18] tracking-tight mt-1">
                   {FOUNDER_NAME}
                 </h3>
-              </div>
-
-              <div className="pt-5 border-t border-[#E3E7E4] space-y-3">
-                <p className="text-xs font-medium text-[#52605A]">Location</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {CLUB_LOCATIONS.map((loc) => (
-                    <div
-                      key={loc.region}
-                      className="rounded-xl bg-[#F7F8F6] border border-[#E3E7E4] p-4 flex items-start gap-3"
-                    >
-                      <MapPin className="w-4 h-4 text-[#0E5A3B] shrink-0 mt-1" />
-                      <div>
-                        <p className="font-display text-xl font-bold text-[#111C18]">
-                          {loc.region}
-                        </p>
-                        <p className="text-sm text-[#52605A] mt-0.5">{loc.areas}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-sm text-[#52605A] mt-3 leading-relaxed">
+                  Community-led cricket club organizing turf tournaments, leather ball net
+                  practice, cricket training, net bowlers, and full match fixtures.
+                </p>
               </div>
             </div>
 
@@ -480,6 +466,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Share Website QR Section (WhatsApp & Instagram) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="pb-6 border-b border-white/15">
+          <p className="text-xs font-medium text-[#FDBA74]">04. Share Campus Striker</p>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight mt-1">
+            QR Code for WhatsApp &amp; Instagram
+          </h2>
+        </div>
+
+        <div className="mt-6">
+          <ShareQrCard onNotify={onNotify} />
         </div>
       </section>
     </div>

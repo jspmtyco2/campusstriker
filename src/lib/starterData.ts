@@ -19,22 +19,6 @@ export const IMAGE_ASSETS: Record<MatchImageKey, { src: string; alt: string }> =
   },
 };
 
-export interface ClubLocation {
-  region: string;
-  areas: string;
-}
-
-export const CLUB_LOCATIONS: ClubLocation[] = [
-  {
-    region: 'Pune',
-    areas: 'Hadapsar, Katraj',
-  },
-  {
-    region: 'Rajasthan',
-    areas: 'Pali, Jaipur, Udaipur',
-  },
-];
-
 // Legacy pre-seeded starter match IDs removed in favor of Admin-only match creation
 export const LEGACY_STARTER_MATCH_IDS = new Set([
   'cs_pune_hadapsar_turf_t20',

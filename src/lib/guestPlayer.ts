@@ -19,6 +19,9 @@ export interface GuestPlayerProfile {
   jerseyNumber: number;
   experienceLevel: ExperienceLevel;
   bio: string;
+  state: string;
+  district: string;
+  cityVillage: string;
 }
 
 const DEFAULT_GUEST_PROFILE: GuestPlayerProfile = {
@@ -30,6 +33,9 @@ const DEFAULT_GUEST_PROFILE: GuestPlayerProfile = {
   jerseyNumber: 7,
   experienceLevel: 'Club Regular',
   bio: '',
+  state: '',
+  district: '',
+  cityVillage: '',
 };
 
 function randomAlphaNum(length: number): string {
@@ -69,6 +75,9 @@ export function getGuestProfile(): GuestPlayerProfile {
       jerseyNumber: typeof parsed.jerseyNumber === 'number' ? parsed.jerseyNumber : 7,
       experienceLevel: parsed.experienceLevel ?? 'Club Regular',
       bio: typeof parsed.bio === 'string' ? parsed.bio : '',
+      state: typeof parsed.state === 'string' ? parsed.state : '',
+      district: typeof parsed.district === 'string' ? parsed.district : '',
+      cityVillage: typeof parsed.cityVillage === 'string' ? parsed.cityVillage : '',
     };
   } catch {
     return DEFAULT_GUEST_PROFILE;

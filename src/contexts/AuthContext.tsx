@@ -65,6 +65,9 @@ interface AuthContextValue {
     jerseyNumber: number;
     experienceLevel: PlayerProfile['experienceLevel'];
     bio: string;
+    state?: string;
+    district?: string;
+    cityVillage?: string;
     isPublic: boolean;
   }) => Promise<void>;
   savePrivateContact: (updates: {
@@ -377,6 +380,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       jerseyNumber: number;
       experienceLevel: PlayerProfile['experienceLevel'];
       bio: string;
+      state?: string;
+      district?: string;
+      cityVillage?: string;
       isPublic: boolean;
     }) => {
       const current = auth.currentUser;
@@ -398,6 +404,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           jerseyNumber: Math.max(0, Math.min(99, Math.round(Number(updates.jerseyNumber) || 0))),
           experienceLevel: updates.experienceLevel,
           bio: clampString(updates.bio, BLUEPRINT_LIMITS.bio.max),
+          state: clampString(updates.state ?? '', BLUEPRINT_LIMITS.locationPart.max),
+          district: clampString(updates.district ?? '', BLUEPRINT_LIMITS.locationPart.max),
+          cityVillage: clampString(updates.cityVillage ?? '', BLUEPRINT_LIMITS.locationPart.max),
           isPublic: Boolean(updates.isPublic),
           updatedAt: serverTimestamp(),
         };

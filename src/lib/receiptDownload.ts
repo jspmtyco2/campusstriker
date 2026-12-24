@@ -165,7 +165,7 @@ export function downloadBookingReceipt(booking: MatchBooking): void {
   ctx.font = '400 16px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(
-    'Present this match pass at the ground before toss. Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)',
+    'Present this match pass at the ground before toss.',
     width / 2,
     1006
   );

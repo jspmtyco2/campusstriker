@@ -331,6 +331,7 @@ function CampusStrikerShell() {
             onNavigate={handleNavigate}
             onSelectBookMatch={(m) => setBookingMatch(m)}
             onOpenAuth={handleOpenAuth}
+            onNotify={notify}
           />
         )}
 
@@ -399,7 +400,7 @@ function CampusStrikerShell() {
                 CAMPUS STRIKER
               </p>
               <p className="mt-0.5 text-slate-400">
-                Founder: {FOUNDER_NAME} · Pune (Hadapsar, Katraj) · Rajasthan (Pali, Jaipur, Udaipur)
+                Founder: {FOUNDER_NAME}
               </p>
             </div>
           </div>
