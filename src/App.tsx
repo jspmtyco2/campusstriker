@@ -20,6 +20,7 @@ import { HomeView } from './components/HomeView';
 import { MatchesView } from './components/MatchesView';
 import { ProfileView } from './components/ProfileView';
 import { ServicesView } from './components/ServicesView';
+import { WHATSAPP_GROUP_URL, WhatsAppJoinPopup } from './components/WhatsAppJoinPopup';
 import { AuthProvider, useAuth, type AuthPortal } from './contexts/AuthContext';
 import { trackSectionExplore, trackSiteVisit } from './lib/analytics';
 import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from './lib/firebase';
@@ -520,6 +521,14 @@ function CampusStrikerShell() {
             >
               My Bookings
             </button>
+            <a
+              href={WHATSAPP_GROUP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#86EFAC] hover:text-white font-semibold transition-colors"
+            >
+              Join WhatsApp Group
+            </a>
             {isAdmin ? (
               <button
                 type="button"
@@ -585,6 +594,11 @@ function CampusStrikerShell() {
           await refreshAll();
           notify('Match slot booked! Confirmation receipt saved to My Bookings.');
         }}
+      />
+
+      <WhatsAppJoinPopup
+        activeTab={activeTab}
+        suppressed={isAdmin || authModalOpen || Boolean(bookingMatch)}
       />
 
       {/* Acceptance-Only Notification Banner (Shown strictly when Admin accepts) */}

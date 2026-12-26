@@ -6,6 +6,7 @@ import { formatCurrency, formatMatchDate } from '../lib/validation';
 import type { CricketMatch, MatchBooking, NavTab } from '../types/cricket';
 import { ResilientImage } from './ResilientImage';
 import { ShareQrCard } from './ShareQrCard';
+import { WHATSAPP_GROUP_URL } from './WhatsAppJoinPopup';
 
 interface HomeViewProps {
   matches: CricketMatch[];
@@ -77,6 +78,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 >
                   Explore Cricket Services
                 </button>
+
+                <a
+                  href={WHATSAPP_GROUP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[48px] px-5 py-3 text-sm font-semibold text-white bg-[#16A34A] hover:bg-[#15803D] rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                >
+                  Join WhatsApp Group
+                </a>
               </div>
 
               {isAdmin && (
