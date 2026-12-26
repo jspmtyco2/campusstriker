@@ -837,6 +837,10 @@
           "type": "number",
           "description": "Total sessions exploring the Services page."
         },
+        "whatsappJoins": {
+          "type": "number",
+          "description": "Total unique visitors who clicked to join the WhatsApp group via the website."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

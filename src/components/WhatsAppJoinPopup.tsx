@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { trackWhatsAppJoinClick } from '../lib/analytics';
 import type { NavTab } from '../types/cricket';
 
 export const WHATSAPP_GROUP_URL =
@@ -80,6 +81,7 @@ export const WhatsAppJoinPopup: React.FC<WhatsAppJoinPopupProps> = ({
           href={WHATSAPP_GROUP_URL}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => void trackWhatsAppJoinClick(false)}
           aria-label="Join Campus Striker WhatsApp Group"
           className="fixed bottom-20 md:bottom-6 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold shadow-lg inline-flex items-center gap-2 transition-colors whitespace-nowrap"
         >
@@ -135,7 +137,10 @@ export const WhatsAppJoinPopup: React.FC<WhatsAppJoinPopupProps> = ({
                   href={WHATSAPP_GROUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={handleClose}
+                  onClick={() => {
+                    void trackWhatsAppJoinClick(false);
+                    handleClose();
+                  }}
                   className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <WhatsAppMark className="w-5 h-5 shrink-0" />

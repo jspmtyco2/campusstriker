@@ -294,11 +294,12 @@ service cloud.firestore {
 
     function isValidSiteStats(data) {
       return data.keys().hasAll(['totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'updatedAt'])
-        && data.keys().hasOnly(['totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'updatedAt'])
+        && data.keys().hasOnly(['totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'whatsappJoins', 'updatedAt'])
         && data.totalViews is number && data.totalViews >= 0 && data.totalViews <= 100000000
         && data.uniqueVisitors is number && data.uniqueVisitors >= 0 && data.uniqueVisitors <= 100000000
         && data.matchesExplores is number && data.matchesExplores >= 0 && data.matchesExplores <= 100000000
         && data.servicesExplores is number && data.servicesExplores >= 0 && data.servicesExplores <= 100000000
+        && (!data.keys().hasAny(['whatsappJoins']) || (data.whatsappJoins is number && data.whatsappJoins >= 0 && data.whatsappJoins <= 100000000))
         && data.updatedAt is timestamp;
     }
 
@@ -338,7 +339,11 @@ service cloud.firestore {
         && incoming().uniqueVisitors in [0, 1]
         && incoming().matchesExplores in [0, 1]
         && incoming().servicesExplores in [0, 1]
-        && (incoming().totalViews + incoming().uniqueVisitors + incoming().matchesExplores + incoming().servicesExplores) >= 1
+        && (!incoming().keys().hasAny(['whatsappJoins']) || incoming().whatsappJoins in [0, 1])
+        && (
+          incoming().totalViews + incoming().uniqueVisitors + incoming().matchesExplores + incoming().servicesExplores
+          + (incoming().keys().hasAny(['whatsappJoins']) ? incoming().whatsappJoins : 0)
+        ) >= 1
         && incoming().updatedAt == request.time;
 
       allow update: if isValidId(statId)
@@ -346,17 +351,26 @@ service cloud.firestore {
         && isValidSiteStats(incoming())
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'updatedAt'
+          'totalViews', 'uniqueVisitors', 'matchesExplores', 'servicesExplores', 'whatsappJoins', 'updatedAt'
         ])
         && (incoming().totalViews == existing().totalViews || incoming().totalViews == existing().totalViews + 1)
         && (incoming().uniqueVisitors == existing().uniqueVisitors || incoming().uniqueVisitors == existing().uniqueVisitors + 1)
         && (incoming().matchesExplores == existing().matchesExplores || incoming().matchesExplores == existing().matchesExplores + 1)
         && (incoming().servicesExplores == existing().servicesExplores || incoming().servicesExplores == existing().servicesExplores + 1)
         && (
+          !incoming().keys().hasAny(['whatsappJoins'])
+          || (!existing().keys().hasAny(['whatsappJoins']) && incoming().whatsappJoins in [0, 1])
+          || (existing().keys().hasAny(['whatsappJoins']) && (incoming().whatsappJoins == existing().whatsappJoins || incoming().whatsappJoins == existing().whatsappJoins + 1))
+        )
+        && (
           incoming().totalViews > existing().totalViews ||
           incoming().uniqueVisitors > existing().uniqueVisitors ||
           incoming().matchesExplores > existing().matchesExplores ||
-          incoming().servicesExplores > existing().servicesExplores
+          incoming().servicesExplores > existing().servicesExplores ||
+          (incoming().keys().hasAny(['whatsappJoins']) && (
+            (!existing().keys().hasAny(['whatsappJoins']) && incoming().whatsappJoins == 1) ||
+            (existing().keys().hasAny(['whatsappJoins']) && incoming().whatsappJoins > existing().whatsappJoins)
+          ))
         );
 
       allow delete: if false;

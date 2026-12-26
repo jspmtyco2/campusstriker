@@ -22,7 +22,7 @@ import { ProfileView } from './components/ProfileView';
 import { ServicesView } from './components/ServicesView';
 import { WHATSAPP_GROUP_URL, WhatsAppJoinPopup } from './components/WhatsAppJoinPopup';
 import { AuthProvider, useAuth, type AuthPortal } from './contexts/AuthContext';
-import { trackSectionExplore, trackSiteVisit } from './lib/analytics';
+import { trackSectionExplore, trackSiteVisit, trackWhatsAppJoinClick } from './lib/analytics';
 import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from './lib/firebase';
 import {
   getLocalBookings,
@@ -525,6 +525,7 @@ function CampusStrikerShell() {
               href={WHATSAPP_GROUP_URL}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => void trackWhatsAppJoinClick(isAdmin)}
               className="text-[#86EFAC] hover:text-white font-semibold transition-colors"
             >
               Join WhatsApp Group

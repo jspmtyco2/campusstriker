@@ -70,6 +70,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     uniqueVisitors: 0,
     matchesExplores: 0,
     servicesExplores: 0,
+    whatsappJoins: 0,
   });
   const [statsLoading, setStatsLoading] = useState(false);
 
@@ -192,6 +193,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           uniqueVisitors: typeof data.uniqueVisitors === 'number' ? data.uniqueVisitors : 0,
           matchesExplores: typeof data.matchesExplores === 'number' ? data.matchesExplores : 0,
           servicesExplores: typeof data.servicesExplores === 'number' ? data.servicesExplores : 0,
+          whatsappJoins: typeof data.whatsappJoins === 'number' ? data.whatsappJoins : 0,
           updatedAt: data.updatedAt,
         });
       }
@@ -580,7 +582,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4">
             <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
               <Users className="w-3.5 h-3.5 text-[#0E5A3B]" />
@@ -625,7 +627,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <p className="text-[11px] text-[#52605A] mt-0.5">Matches page views</p>
           </div>
 
-          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4 col-span-2 md:col-span-1">
+          <div className="rounded-xl bg-[#F4F7F5] border border-[#E3E7E4] p-4">
             <div className="flex items-center gap-1.5 text-xs text-[#52605A]">
               <Eye className="w-3.5 h-3.5 text-[#0E5A3B]" />
               <span>Services Explored</span>
@@ -634,6 +636,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
               {statsLoading ? '—' : siteStats.servicesExplores}
             </p>
             <p className="text-[11px] text-[#52605A] mt-0.5">Services page views</p>
+          </div>
+
+          <div className="rounded-xl bg-[#16A34A]/10 border border-[#16A34A]/30 p-4">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#15803D]">
+              <Users className="w-3.5 h-3.5 text-[#16A34A]" />
+              <span>WhatsApp Group</span>
+            </div>
+            <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#15803D] tabular-nums mt-1.5">
+              {statsLoading ? '—' : siteStats.whatsappJoins}
+            </p>
+            <p className="text-[11px] text-[#15803D] mt-0.5">Added via website</p>
           </div>
         </div>
       </section>

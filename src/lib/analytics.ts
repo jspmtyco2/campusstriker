@@ -10,6 +10,7 @@ export interface SiteStatsSnapshot {
   uniqueVisitors: number;
   matchesExplores: number;
   servicesExplores: number;
+  whatsappJoins: number;
   updatedAt?: { seconds?: number };
 }
 
@@ -60,6 +61,33 @@ export async function trackSectionExplore(
         uniqueVisitors: increment(0),
         matchesExplores: increment(section === 'matches' ? 1 : 0),
         servicesExplores: increment(section === 'services' ? 1 : 0),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Non-blocking analytics failure should never interrupt visitors
+  }
+}
+
+const WHATSAPP_CLICK_KEY = 'cs_wa_join_clicked_v1';
+
+export async function trackWhatsAppJoinClick(isAdmin: boolean): Promise<void> {
+  if (isAdmin) return;
+  try {
+    if (window.localStorage.getItem(WHATSAPP_CLICK_KEY) === '1') {
+      return;
+    }
+    window.localStorage.setItem(WHATSAPP_CLICK_KEY, '1');
+
+    await setDoc(
+      STATS_DOC_REF(),
+      {
+        totalViews: increment(0),
+        uniqueVisitors: increment(0),
+        matchesExplores: increment(0),
+        servicesExplores: increment(0),
+        whatsappJoins: increment(1),
         updatedAt: serverTimestamp(),
       },
       { merge: true }

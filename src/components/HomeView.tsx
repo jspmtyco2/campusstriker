@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Calendar, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { useAuth, type AuthPortal } from '../contexts/AuthContext';
+import { trackWhatsAppJoinClick } from '../lib/analytics';
 import { FOUNDER_NAME } from '../lib/firebase';
 import { formatCurrency, formatMatchDate } from '../lib/validation';
 import type { CricketMatch, MatchBooking, NavTab } from '../types/cricket';
@@ -83,6 +84,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   href={WHATSAPP_GROUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => void trackWhatsAppJoinClick(isAdmin)}
                   className="min-h-[48px] px-5 py-3 text-sm font-semibold text-white bg-[#16A34A] hover:bg-[#15803D] rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap"
                 >
                   Join WhatsApp Group
