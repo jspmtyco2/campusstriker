@@ -3,7 +3,12 @@ import type { Timestamp } from 'firebase/firestore';
 export type PlayingRole = 'Batter' | 'Bowler' | 'All-Rounder' | 'Wicketkeeper';
 export type BattingStyle = 'Right-hand bat' | 'Left-hand bat';
 export type ExperienceLevel = 'Beginner' | 'Club Regular' | 'League Competitive';
-export type MatchFormat = 'T20 Match' | '40-Over Leather' | 'Turf Box Cricket' | 'Net Practice';
+export type MatchFormat =
+  | 'T20 Match'
+  | '40-Over Leather'
+  | 'Turf Box Cricket'
+  | 'Tennis Match'
+  | 'Net Practice';
 export type BallType = 'Red Leather' | 'White Leather' | 'Tennis Ball';
 export type MatchStatus = 'open' | 'full' | 'completed' | 'cancelled';
 export type PaymentMethod =
@@ -80,6 +85,7 @@ export interface CricketMatch {
   captainName: string;
   description: string;
   imageKey: MatchImageKey;
+  customImageUrl?: string;
   status: MatchStatus;
   visibility: 'public';
   lastBookingId?: string;
@@ -214,6 +220,7 @@ export const BLUEPRINT_LIMITS = {
   postTitle: { min: 3, max: 120 },
   postBody: { min: 5, max: 1500 },
   commentBody: { min: 1, max: 600 },
+  customImageUrl: { max: 260000 },
 } as const;
 
 export const PLAYING_ROLES: PlayingRole[] = ['Batter', 'Bowler', 'All-Rounder', 'Wicketkeeper'];
@@ -227,6 +234,7 @@ export const MATCH_FORMATS: MatchFormat[] = [
   'T20 Match',
   '40-Over Leather',
   'Turf Box Cricket',
+  'Tennis Match',
   'Net Practice',
 ];
 export const BALL_TYPES: BallType[] = ['Red Leather', 'White Leather', 'Tennis Ball'];

@@ -186,7 +186,7 @@
         },
         "format": {
           "type": "string",
-          "enum": ["T20 Match", "40-Over Leather", "Turf Box Cricket", "Net Practice"],
+          "enum": ["T20 Match", "40-Over Leather", "Turf Box Cricket", "Tennis Match", "Net Practice"],
           "description": "Match or training format."
         },
         "ballType": {
@@ -250,7 +250,13 @@
             "net_practice_session",
             "team_huddle_pavilion"
           ],
-          "description": "Visual asset key for fixture display."
+          "description": "Visual asset key for fixture display (fallback when customImageUrl is absent)."
+        },
+        "customImageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 260000,
+          "description": "Optional custom HTTPS image URL or compressed JPEG/PNG/WebP base64 data URI uploaded by Admin."
         },
         "status": {
           "type": "string",
@@ -361,7 +367,7 @@
         },
         "format": {
           "type": "string",
-          "enum": ["T20 Match", "40-Over Leather", "Turf Box Cricket", "Net Practice"],
+          "enum": ["T20 Match", "40-Over Leather", "Turf Box Cricket", "Tennis Match", "Net Practice"],
           "description": "Snapshot of match format."
         },
         "playerUid": {

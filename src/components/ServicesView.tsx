@@ -104,7 +104,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     ],
     placeholderNote:
       'e.g. Looking to register an 11-player corporate/campus team for Sunday floodlit turf tournament.',
-    matchFormats: ['T20 Match', 'Turf Box Cricket'],
+    matchFormats: ['T20 Match', 'Turf Box Cricket', 'Tennis Match'],
   },
   {
     indexLabel: '02',
@@ -242,7 +242,7 @@ const SERVICES_CATALOG: ServiceDefinition[] = [
     ],
     placeholderNote:
       'e.g. Organize a 4-team Tennis Ball / Leather Ball weekend cup with umpires and balls.',
-    matchFormats: ['40-Over Leather', 'T20 Match', 'Turf Box Cricket'],
+    matchFormats: ['40-Over Leather', 'T20 Match', 'Turf Box Cricket', 'Tennis Match'],
   },
 ];
 

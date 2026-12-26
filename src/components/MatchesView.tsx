@@ -148,7 +148,11 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                 className="bg-white border border-[#E3E7E4] rounded-2xl overflow-hidden flex flex-col"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-[#111C18]">
-                  <ResilientImage imageKey={match.imageKey} label={match.format} />
+                  <ResilientImage
+                    imageKey={match.imageKey}
+                    customSrc={match.customImageUrl}
+                    label={match.format}
+                  />
                 </div>
 
                 <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-5">

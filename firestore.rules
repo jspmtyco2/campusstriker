@@ -60,7 +60,7 @@ service cloud.firestore {
     }
 
     function isValidMatchFormat(fmt) {
-      return fmt is string && fmt in ['T20 Match', '40-Over Leather', 'Turf Box Cricket', 'Net Practice'];
+      return fmt is string && fmt in ['T20 Match', '40-Over Leather', 'Turf Box Cricket', 'Tennis Match', 'Net Practice'];
     }
 
     function isValidPlayerProfile(data, userId) {
@@ -116,7 +116,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'title', 'format', 'ballType', 'venue', 'matchDate', 'startTime',
           'feeAmount', 'currency', 'maxSlots', 'slotsFilled', 'captainName',
-          'description', 'imageKey', 'status', 'visibility', 'lastBookingId',
+          'description', 'imageKey', 'customImageUrl', 'status', 'visibility', 'lastBookingId',
           'operationType', 'overs', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 100
@@ -134,6 +134,15 @@ service cloud.firestore {
         && data.imageKey is string && data.imageKey in [
           'hero_cricket_turf', 'night_turf_match', 'net_practice_session', 'team_huddle_pavilion'
         ]
+        && (!data.keys().hasAny(['customImageUrl']) || (
+          data.customImageUrl is string
+          && data.customImageUrl.size() <= 260000
+          && (
+            data.customImageUrl == ''
+            || data.customImageUrl.matches('^https://[^\\s]+$')
+            || data.customImageUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+          )
+        ))
         && data.status is string && data.status in ['open', 'full', 'completed', 'cancelled']
         && data.visibility is string && data.visibility == 'public'
         && (!data.keys().hasAny(['lastBookingId']) || (data.lastBookingId is string && data.lastBookingId.size() <= 128))
@@ -487,7 +496,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'format', 'ballType', 'venue', 'matchDate', 'startTime',
               'feeAmount', 'maxSlots', 'slotsFilled', 'captainName', 'description',
-              'imageKey', 'status', 'operationType', 'overs', 'updatedAt'
+              'imageKey', 'customImageUrl', 'status', 'operationType', 'overs', 'updatedAt'
             ])
           )
           ||

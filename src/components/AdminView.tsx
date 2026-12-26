@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Eye, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Eye, Plus, RefreshCw, ShieldCheck, Trash2, Upload, Users, X } from 'lucide-react';
 import {
   collection,
   deleteDoc,
@@ -17,6 +17,7 @@ import { useAuth, type AuthPortal } from '../contexts/AuthContext';
 import type { SiteStatsSnapshot } from '../lib/analytics';
 import { db, FOUNDER_NAME, handleFirestoreError, OperationType } from '../lib/firebase';
 import { futureIsoDate } from '../lib/starterData';
+import { isSafeCustomImageSrc } from './ResilientImage';
 import {
   clampString,
   formatCurrency,
@@ -90,12 +91,80 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [maxSlots, setMaxSlots] = useState('22');
   const [captainName, setCaptainName] = useState(FOUNDER_NAME);
   const [imageKey, setImageKey] = useState<MatchImageKey>('night_turf_match');
+  const [useCustomImage, setUseCustomImage] = useState(false);
+  const [customImageUrl, setCustomImageUrl] = useState('');
+  const [customImageError, setCustomImageError] = useState<string | null>(null);
+  const [compressingImage, setCompressingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [deletingAllMatches, setDeletingAllMatches] = useState(false);
   const [resettingFees, setResettingFees] = useState(false);
+
+  const handleCustomImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setCustomImageError(null);
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      setCustomImageError('Please select a JPEG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setCustomImageError('Image is too large (max 12 MB).');
+      return;
+    }
+
+    setCompressingImage(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read file'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file'));
+          img.onload = () => {
+            const maxDimSteps = [900, 720, 560];
+            const qualities = [0.78, 0.65, 0.52, 0.42];
+            for (const maxW of maxDimSteps) {
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              const width = Math.max(1, Math.round(img.width * scale));
+              const height = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                reject(new Error('Canvas not supported'));
+                return;
+              }
+              ctx.drawImage(img, 0, 0, width, height);
+              for (const q of qualities) {
+                const encoded = canvas.toDataURL('image/jpeg', q);
+                if (encoded.length <= BLUEPRINT_LIMITS.customImageUrl.max - 5000) {
+                  resolve(encoded);
+                  return;
+                }
+              }
+            }
+            reject(new Error('Image could not be compressed under limit'));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      setCustomImageUrl(dataUrl);
+    } catch {
+      setCustomImageError('Could not process this image. Please try another photo or paste an https:// URL.');
+    } finally {
+      setCompressingImage(false);
+    }
+  };
 
   const loadAllClubBookings = async () => {
     if (!user || !isAdmin) return;
@@ -405,6 +474,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
       return;
     }
 
+    const trimmedCustomImage = customImageUrl.trim();
+    if (useCustomImage) {
+      if (!trimmedCustomImage) {
+        setFormError('Please upload a custom image or paste an https:// image URL.');
+        return;
+      }
+      if (trimmedCustomImage.length > BLUEPRINT_LIMITS.customImageUrl.max) {
+        setFormError('Custom image is too large. Please upload a smaller image or use an https:// URL.');
+        return;
+      }
+      if (!isSafeCustomImageSrc(trimmedCustomImage)) {
+        setFormError('Custom image must be a valid uploaded JPEG/PNG/WebP image or an https:// URL.');
+        return;
+      }
+    }
+
     setCreating(true);
     const matchId = generateSafeId('match');
     const clampedOvers = Math.max(1, Math.min(50, Math.round(Number(overs) || 20)));
@@ -425,6 +510,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         captainName: safeCaptain.length >= 2 ? safeCaptain : FOUNDER_NAME,
         description: safeDescription,
         imageKey,
+        ...(useCustomImage && trimmedCustomImage ? { customImageUrl: trimmedCustomImage } : {}),
         status: 'open',
         visibility: 'public',
         createdBy: user.uid,
@@ -434,6 +520,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       setTitle('');
       setDescription('');
+      setUseCustomImage(false);
+      setCustomImageUrl('');
+      setCustomImageError(null);
       await onRefreshAll();
       onNotify(`Published available fixture: ${safeTitle} (${clampedOvers} Overs)`);
     } catch (error) {
@@ -1103,7 +1192,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <label className="block text-xs font-medium text-[#52605A] mb-1">Format</label>
               <select
                 value={format}
-                onChange={(e) => setFormat(e.target.value as MatchFormat)}
+                onChange={(e) => {
+                  const nextFormat = e.target.value as MatchFormat;
+                  setFormat(nextFormat);
+                  if (nextFormat === 'Tennis Match') {
+                    setBallType('Tennis Ball');
+                  }
+                }}
                 className="w-full min-h-[44px] px-3 py-2 text-sm bg-white border border-[#D4DCD7] rounded-xl"
               >
                 {MATCH_FORMATS.map((f) => (
@@ -1193,17 +1288,96 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <div>
               <label className="block text-xs font-medium text-[#52605A] mb-1">Photo</label>
               <select
-                value={imageKey}
-                onChange={(e) => setImageKey(e.target.value as MatchImageKey)}
+                value={useCustomImage ? 'custom' : imageKey}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'custom') {
+                    setUseCustomImage(true);
+                  } else {
+                    setUseCustomImage(false);
+                    setCustomImageError(null);
+                    setImageKey(val as MatchImageKey);
+                  }
+                }}
                 className="w-full min-h-[44px] px-2 py-2 text-xs bg-white border border-[#D4DCD7] rounded-xl"
               >
                 <option value="night_turf_match">Floodlit Turf</option>
                 <option value="hero_cricket_turf">Leather Oval</option>
                 <option value="net_practice_session">Practice Nets</option>
                 <option value="team_huddle_pavilion">Campus Striker Squad</option>
+                <option value="custom">Custom Image</option>
               </select>
             </div>
           </div>
+
+          {useCustomImage && (
+            <div className="p-3 bg-[#F6F8F6] border border-[#D4DCD7] rounded-xl space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[#111C18]">Custom Match Photo</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleCustomImageFile}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={compressingImage}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-[#0E5A3B] hover:bg-[#0A462D] rounded-lg transition-colors disabled:opacity-60"
+                >
+                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  {compressingImage ? 'Processing...' : 'Upload Photo'}
+                </button>
+              </div>
+
+              <input
+                type="url"
+                value={customImageUrl.startsWith('data:') ? '' : customImageUrl}
+                onChange={(e) => {
+                  setCustomImageError(null);
+                  setCustomImageUrl(e.target.value);
+                }}
+                placeholder={
+                  customImageUrl.startsWith('data:')
+                    ? 'Photo uploaded — paste https:// URL to replace'
+                    : 'Or paste image URL (https://...)'
+                }
+                className="w-full min-h-[40px] px-3 py-2 text-xs bg-white border border-[#D4DCD7] rounded-lg focus:outline-none focus:border-[#0E5A3B]"
+              />
+
+              {customImageError && (
+                <p className="text-[11px] text-[#B42318]">{customImageError}</p>
+              )}
+
+              {customImageUrl && isSafeCustomImageSrc(customImageUrl) && (
+                <div className="relative rounded-lg overflow-hidden border border-[#D4DCD7] aspect-[4/3] max-w-[220px] bg-[#111C18]">
+                  <img
+                    src={customImageUrl}
+                    alt="Custom match preview"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove custom image"
+                    onClick={() => {
+                      setCustomImageUrl('');
+                      setCustomImageError(null);
+                    }}
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              <p className="text-[11px] text-[#52605A]">
+                JPEG, PNG, or WebP supported. Uploaded photos are auto-compressed for fast loading.
+              </p>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-[#52605A] mb-1">Lead Captain</label>

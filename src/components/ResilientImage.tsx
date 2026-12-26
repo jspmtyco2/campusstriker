@@ -1,9 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { IMAGE_ASSETS } from '../lib/starterData';
 import type { MatchImageKey } from '../types/cricket';
 
+const SAFE_CUSTOM_SRC_HTTPS = /^https:\/\/[^\s]+$/;
+const SAFE_CUSTOM_SRC_DATA = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export function isSafeCustomImageSrc(src?: string): boolean {
+  if (!src) return false;
+  const trimmed = src.trim();
+  return SAFE_CUSTOM_SRC_HTTPS.test(trimmed) || SAFE_CUSTOM_SRC_DATA.test(trimmed);
+}
+
 interface ResilientImageProps {
   imageKey: MatchImageKey;
+  customSrc?: string;
   className?: string;
   altOverride?: string;
   label?: string;
@@ -11,14 +21,24 @@ interface ResilientImageProps {
 
 export const ResilientImage: React.FC<ResilientImageProps> = ({
   imageKey,
+  customSrc,
   className = 'w-full h-full object-cover',
   altOverride,
   label,
 }) => {
+  const [customFailed, setCustomFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const asset = IMAGE_ASSETS[imageKey] ?? IMAGE_ASSETS.hero_cricket_turf;
 
-  if (failed) {
+  useEffect(() => {
+    setCustomFailed(false);
+    setFailed(false);
+  }, [customSrc, imageKey]);
+
+  const activeCustomSrc =
+    customSrc && !customFailed && isSafeCustomImageSrc(customSrc) ? customSrc.trim() : null;
+
+  if (failed && !activeCustomSrc) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#111C18] via-[#0E5A3B] to-[#1A332A] text-white p-6 ${className}`}
@@ -48,10 +68,16 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
 
   return (
     <img
-      src={asset.src}
-      alt={altOverride ?? asset.alt}
+      src={activeCustomSrc ?? asset.src}
+      alt={altOverride ?? (activeCustomSrc ? label ?? 'Campus Striker Match' : asset.alt)}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (activeCustomSrc) {
+          setCustomFailed(true);
+        } else {
+          setFailed(true);
+        }
+      }}
       className={className}
     />
   );
